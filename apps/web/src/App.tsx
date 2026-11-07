@@ -17,6 +17,8 @@ import {
   type TokenResponse,
 } from '@tutor/shared';
 import { SessionScreen, StartScreen, type PhotoStatus, type Turn } from './olo/index.ts';
+import { GameTiles } from './games/GameTiles.tsx';
+import { GAME_SCREENS, type SubjectGameId } from './games/index.ts';
 
 // sessionStorage survives a reload and is cleared when the tab closes.
 const SESSION_KEY = 'tutor.session';
@@ -48,6 +50,7 @@ export function App() {
   const [session, setSession] = useState<ActiveSession | null>(loadSavedSession);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [game, setGame] = useState<SubjectGameId | null>(null);
 
   async function start() {
     setLoading(true);
@@ -72,8 +75,20 @@ export function App() {
     setSession(null);
   }
 
+  if (!session && game) {
+    const Game = GAME_SCREENS[game];
+    return <Game onWin={() => {}} onExit={() => setGame(null)} />;
+  }
+
   if (!session) {
-    return <StartScreen onTalk={start} connecting={loading} failed={error !== null} />;
+    return (
+      <StartScreen
+        onTalk={start}
+        connecting={loading}
+        failed={error !== null}
+        extras={<GameTiles onPlay={setGame} />}
+      />
+    );
   }
 
   return (

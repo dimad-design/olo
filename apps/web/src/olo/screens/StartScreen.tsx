@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Aura } from '../components/Aura.tsx';
 import { Button } from '../components/Button.tsx';
 import { TopBar } from '../components/Controls.tsx';
@@ -16,10 +17,18 @@ export interface StartScreenProps {
   connecting?: boolean;
   /** Olo could not be reached; shown as a gentle line, never as a raw error. */
   failed?: boolean;
+  /** Shown right above the main button, e.g. a row of game cards. */
+  extras?: ReactNode;
 }
 
 /** First screen: Olo waves on a warm aura, with one main action. */
-export function StartScreen({ onTalk, onShowHomework, connecting = false, failed = false }: StartScreenProps) {
+export function StartScreen({
+  onTalk,
+  onShowHomework,
+  connecting = false,
+  failed = false,
+  extras,
+}: StartScreenProps) {
   return (
     <main className="olo-screen">
       <Aura tone="warm">
@@ -32,6 +41,7 @@ export function StartScreen({ onTalk, onShowHomework, connecting = false, failed
           </div>
           <div className="olo-actions">
             {failed && <OloLine tone="hint">Olo couldn't connect. Tap to call Olo again!</OloLine>}
+            {extras}
             {onShowHomework ? (
               <>
                 <Button icon="camera" block onClick={onShowHomework} disabled={connecting}>

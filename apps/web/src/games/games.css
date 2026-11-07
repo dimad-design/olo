@@ -1,0 +1,340 @@
+/*
+ * Olo Child-First Mini-Games Stylesheet (7–10 y.o. UI/UX Guidelines)
+ * Minimalist, voice-first, icon + 1 word, large tactile buttons (56–88px).
+ */
+
+:where(html, body) {
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  overflow-x: hidden;
+}
+
+.olo-session .olo-topbar {
+  grid-template-columns: 1fr auto 1fr;
+}
+
+/* Stretch the single card + 3 choice buttons across the 480px stage */
+.olo-stage-stretch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  align-self: stretch;
+}
+
+/* Make the ReplyChip in the bottom voice bar fill the left side like Composer */
+.olo-composer .olo-chip {
+  flex: 1;
+  justify-content: center;
+  min-height: var(--tap-lg);
+  font-size: 20px;
+}
+
+/* ============================================================================
+ * Tactile Avatar Customizer Bar (under Olo on Hub & Win screens)
+ * ========================================================================== */
+.olo-outfit-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  -webkit-backdrop-filter: blur(var(--blur-glass));
+}
+
+.olo-outfit-btn {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--surface-raised);
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.olo-outfit-btn.is-active {
+  background: var(--lilac);
+  border-color: var(--violet);
+  box-shadow: 0 3px 0 var(--violet-edge);
+}
+
+/* ============================================================================
+ * Hub Tile Grid: Icon + 1-2 short words (No paragraphs or textbook codes)
+ * ========================================================================== */
+.olo-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.olo-game-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 76px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--line);
+  background: var(--surface-raised);
+  box-shadow: 0 4px 0 var(--line), var(--shadow-card);
+  cursor: pointer;
+  text-align: left;
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.olo-game-tile.is-wide {
+  grid-column: 1 / -1;
+}
+
+.olo-game-tile.is-done {
+  border-color: var(--star);
+  box-shadow: 0 4px 0 var(--star), var(--shadow-card);
+}
+
+.olo-tile-emoji {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  font-size: 28px;
+  flex-shrink: 0;
+}
+
+.olo-tile-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.olo-tile-star {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--star);
+  color: var(--surface-raised);
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+ * 3-Choice Tactile Cards (Wortarten, Mathe, Lesespur, Farben)
+ * Matches `.olo-article` height and 3D bottom lip from `olo.css`
+ * ========================================================================== */
+.olo-wortarten-grid,
+.olo-math-options,
+.olo-kunst-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+:where(.olo-wortart-btn, .olo-math-choice, .olo-kunst-choice) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 96px;
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--line);
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--line), var(--shadow-card);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.olo-wortart-icon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.olo-wortart-name {
+  font-family: var(--font-learn);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.olo-math-choice-num {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--violet);
+}
+
+.olo-math-choice-word {
+  font-family: var(--font-learn);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.olo-math-row {
+  justify-content: center;
+}
+
+.olo-math-eq {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.olo-color-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.1);
+}
+
+.olo-paint-pic {
+  filter: grayscale(0.85);
+  opacity: 0.55;
+  transition: filter 0.3s ease, opacity 0.3s ease;
+}
+
+.olo-paint-pic.is-painted {
+  filter: none;
+  opacity: 1;
+}
+
+/* Warm Socratic retry (never red!) and green praise states */
+:where(.olo-wortart-btn, .olo-math-choice, .olo-kunst-choice).is-correct {
+  background: var(--praise);
+  border-color: var(--praise-ink);
+  box-shadow: 0 4px 0 var(--praise-ink);
+  color: var(--praise-ink);
+}
+
+:where(.olo-wortart-btn, .olo-math-choice, .olo-kunst-choice).is-retry {
+  background: var(--sun);
+  border-color: var(--sun-ink);
+  border-style: dashed;
+  box-shadow: none;
+  color: var(--sun-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(
+      .olo-outfit-btn,
+      .olo-game-tile,
+      .olo-wortart-btn,
+      .olo-math-choice,
+      .olo-kunst-choice
+    ):not(:disabled) {
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+
+  :where(
+      .olo-outfit-btn,
+      .olo-game-tile,
+      .olo-wortart-btn,
+      .olo-math-choice,
+      .olo-kunst-choice
+    ):not(:disabled):active {
+    transform: translateY(3px);
+  }
+}
+
+/* ============================================================================
+ * Start screen game row: cards that scroll sideways above the main button
+ * ========================================================================== */
+.olo-game-row {
+  display: flex;
+  gap: var(--space-3);
+  margin-inline: calc(-1 * var(--space-4));
+  padding: 4px var(--space-4) 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--space-4);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.olo-game-row::-webkit-scrollbar {
+  display: none;
+}
+
+.olo-game-card {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 248px;
+  max-width: 300px;
+  padding: var(--space-3) var(--space-5, 20px) var(--space-3) var(--space-3);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--glass-line);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  -webkit-backdrop-filter: blur(var(--blur-glass));
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  scroll-snap-align: start;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.olo-game-card-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-card);
+  font-size: 30px;
+  flex-shrink: 0;
+  transform: rotate(-4deg);
+}
+
+.olo-game-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.olo-game-card-title {
+  font: 700 18px/22px var(--font-display);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.olo-game-card-sub {
+  font: 500 15px/20px var(--font-body);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .olo-game-card {
+    transition: transform 0.12s ease;
+  }
+
+  .olo-game-card:active {
+    transform: scale(0.97);
+  }
+}
