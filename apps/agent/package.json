@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx src/agent.ts dev --log-level info",
-    "start": "tsx src/agent.ts start",
+    "start": "node src/agent.ts start",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

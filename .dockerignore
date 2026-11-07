@@ -1,0 +1,31 @@
+# Dependencies and build outputs
+**/node_modules
+**/dist
+.pnpm-store
+*.log
+.cache
+
+# Environment variables
+.env
+.env.*
+
+# Not needed by the agent image
+docs/
+apps/web/src
+apps/web/api
+apps/web/public
+apps/api/src
+
+# VCS, editor, OS
+.git
+.gitignore
+.github/
+.idea/
+.vscode/
+.DS_Store
+
+# Coding agent files
+.cursor/
+.claude/
+AGENTS.md
+CLAUDE.md
