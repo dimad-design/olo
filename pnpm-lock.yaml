@@ -6,7 +6,11 @@ settings:
 
 importers:
 
-  .: {}
+  .:
+    devDependencies:
+      '@livekit/agents':
+        specifier: ^1.9.5
+        version: 1.9.5(@livekit/rtc-node@1.2.1)(@types/node@26.6.6)(typescript@7.0.2)(zod@4.6.7)
 
   apps/agent:
     dependencies:

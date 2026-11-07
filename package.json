@@ -16,5 +16,8 @@
     "dev:agent": "pnpm --filter @tutor/agent dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "@livekit/agents": "^1.9.5"
   }
 }
