@@ -1,0 +1,36 @@
+// Vercel function serving POST /api/token in production; locally apps/api handles this route.
+// Plain JS because Vercel compiles .ts functions with the project's TypeScript, and
+// TypeScript 7 no longer exposes the compiler API it relies on.
+import { randomUUID } from 'node:crypto';
+import { AccessToken } from 'livekit-server-sdk';
+
+/** @returns {Promise<Response>} */
+export async function POST() {
+  const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
+  if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
+    return Response.json({ error: 'LiveKit credentials are not configured' }, { status: 500 });
+  }
+
+  const roomName = `tutor-${randomUUID().slice(0, 8)}`;
+  const identity = `child-${randomUUID().slice(0, 8)}`;
+
+  const token = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, {
+    identity,
+    ttl: '1h',
+  });
+  token.addGrant({
+    room: roomName,
+    roomJoin: true,
+    canPublish: true,
+    canPublishData: true,
+    canSubscribe: true,
+  });
+
+  /** @type {import('@tutor/shared').TokenResponse} */
+  const body = {
+    serverUrl: LIVEKIT_URL,
+    roomName,
+    participantToken: await token.toJwt(),
+  };
+  return Response.json(body);
+}
