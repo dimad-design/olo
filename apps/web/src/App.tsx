@@ -99,6 +99,15 @@ export function App() {
       connect
       audio
       video={false}
+      options={{
+        audioCaptureDefaults: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          // Chromium-only. A phone ignores it, and stacking it with the agent's
+          // Krisp filter processes the same audio twice.
+          voiceIsolation: false,
+        },
+      }}
       onDisconnected={(reason) => {
         // A reload (and the Leave button) disconnect with CLIENT_INITIATED; keep the saved
         // session for the reload, Leave clears it itself.

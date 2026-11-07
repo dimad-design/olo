@@ -13,6 +13,7 @@ import * as elevenlabs from '@livekit/agents-plugin-elevenlabs';
 import * as google from '@livekit/agents-plugin-google';
 import * as openai from '@livekit/agents-plugin-openai';
 import * as silero from '@livekit/agents-plugin-silero';
+import { NoiseCancellation } from '@livekit/noise-cancellation-node';
 import { ThinkingLevel } from '@google/genai';
 import { type ByteStreamReader, ParticipantKind, type RemoteParticipant, RoomEvent } from '@livekit/rtc-node';
 import dotenv from 'dotenv';
@@ -94,6 +95,12 @@ class Tutor extends voice.Agent {
   constructor() {
     super({ instructions: TUTOR_INSTRUCTIONS });
   }
+
+  // A noise burst can close a turn with no words. Starting the language model
+  // on that is the thinking state the page shows.
+  override async onUserTurnCompleted(_chatCtx: llm.ChatContext, newMessage: llm.ChatMessage) {
+    if (!newMessage.textContent?.trim()) throw new voice.StopResponse();
+  }
 }
 
 export default defineAgent<ProcessData>({
@@ -112,6 +119,9 @@ export default defineAgent<ProcessData>({
       }),
       llm: createLLM(),
       tts: new elevenlabs.TTS({ model: 'eleven_flash_v2_5', voiceId: ELEVEN_VOICE_ID }),
+      // A wordless bump while Olo is speaking is not an interruption. One word
+      // ("yes", "der") still cuts him off.
+      turnHandling: { interruption: { minWords: 1 } },
     });
 
     const tutor = new Tutor();
@@ -194,7 +204,9 @@ export default defineAgent<ProcessData>({
       room: ctx.room,
       record: RECORD_SESSIONS,
       // A page reload disconnects with CLIENT_INITIATED; keep the conversation for a rejoin.
-      inputOptions: { closeOnDisconnect: false },
+      // Krisp NC (included with LiveKit Cloud) runs before VAD. A phone drops the
+      // browser voiceIsolation constraint, so room noise would otherwise open a turn.
+      inputOptions: { closeOnDisconnect: false, noiseCancellation: NoiseCancellation() },
     });
     await ctx.connect();
 
