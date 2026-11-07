@@ -85,7 +85,7 @@ Mind the Gemini quota: the free tier allows 20 requests a day per model, and eve
 | Symptom | Where to look | Usual fix |
 |---|---|---|
 | Start button shows an error | Vercel logs | LiveKit env vars missing or wrong in Vercel |
-| Connected, tutor silent or keeps saying "Sorry, can you say that again?" | `lk agent logs` (or local terminal), look for `Tutor llm_error` / `stt_error` | Gemini/ElevenLabs error: fix the key or switch the model, `update-secrets`. After 4 failures from one provider the session closes; start a new one |
+| Connected, tutor silent or keeps saying "Sorry, can you say that again?" | `lk agent logs` (or local terminal), look for `Tutor llm_error` / `stt_error` | Gemini/ElevenLabs error: fix the key or switch the model, `update-secrets`. After 4 failures in a row from one provider the session closes, the agent deletes the room, and the page returns to the start screen on its own |
 | `Missing GOOGLE_API_KEY and ELEVEN_API_KEY` | agent logs | Add the keys to `.env` / secrets |
 | Gemini `403 SERVICE_DISABLED` / `API_KEY_SERVICE_BLOCKED` | agent logs | Use a key from Google AI Studio |
 | Gemini `404 ... no longer available` or `503 high demand` | agent logs | Change `GEMINI_MODEL` (and `GEMINI_THINKING_LEVEL=LOW` if the model rejects `MINIMAL`) |

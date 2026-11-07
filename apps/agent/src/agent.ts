@@ -129,6 +129,12 @@ export default defineAgent<ProcessData>({
       ctx.shutdown(reason);
     };
 
+    // The framework closes the session itself after repeated provider errors, but leaves the
+    // room open; delete it so the page goes back to the start screen.
+    session.on(voice.AgentSessionEventTypes.Close, ({ reason }) => {
+      void endSession(`session closed: ${reason}`);
+    });
+
     const isChild = (participant: RemoteParticipant) =>
       participant.kind === ParticipantKind.STANDARD && participant.identity.startsWith('child-');
 
