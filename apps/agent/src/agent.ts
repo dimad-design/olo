@@ -41,11 +41,18 @@ export default defineAgent<ProcessData>({
     // TODO(photo): register a byte stream handler for IMAGE_BYTE_STREAM_TOPIC, base64 the
     // bytes and append llm.createImageContent(...) to the agent chat context (design doc 6.3).
 
-    await session.start({ agent: new Tutor(), room: ctx.room });
+    // Children's voices and transcripts must not leave the session (design doc, Non-Goals).
+    await session.start({ agent: new Tutor(), room: ctx.room, record: false });
     await ctx.connect();
 
     session.generateReply({ instructions: GREETING_INSTRUCTIONS });
   },
 });
 
-cli.runApp(new ServerOptions({ agent: fileURLToPath(import.meta.url) }));
+cli.runApp(
+  new ServerOptions({
+    agent: fileURLToPath(import.meta.url),
+    // Each idle process preloads the VAD (~250 MB); the default of 4 overflows small instances.
+    numIdleProcesses: Number(process.env.AGENT_IDLE_PROCESSES ?? 1),
+  }),
+);

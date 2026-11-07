@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express from 'express';
@@ -8,7 +10,8 @@ import type { TokenResponse } from '@tutor/shared';
 dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), quiet: true });
 
 const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
-const port = Number(process.env.API_PORT ?? 3001);
+const port = Number(process.env.PORT ?? process.env.API_PORT ?? 3001);
+const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
 if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
   console.error('Missing LIVEKIT_URL, LIVEKIT_API_KEY or LIVEKIT_API_SECRET in .env');
@@ -45,6 +48,13 @@ app.post('/api/token', async (_req, res) => {
   };
   res.json(body);
 });
+
+if (existsSync(webDist)) {
+  app.use(express.static(webDist));
+  app.get('/{*path}', (_req, res) => {
+    res.sendFile(join(webDist, 'index.html'));
+  });
+}
 
 app.listen(port, () => {
   console.log(`Token API listening on http://localhost:${port}`);
