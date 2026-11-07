@@ -26,4 +26,5 @@ export {
 } from './components/Lesson.tsx';
 export { Mascot, type MascotProps, type Mood } from './components/Mascot.tsx';
 export { TurnStatus, type Turn, type TurnStatusProps } from './components/TurnStatus.tsx';
+export { SessionScreen, type SessionScreenProps } from './screens/SessionScreen.tsx';
 export { StartScreen, type StartScreenProps } from './screens/StartScreen.tsx';
