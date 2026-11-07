@@ -191,7 +191,7 @@ packages/shared/               промпт, exercises.json, типы
 | Шаг | Провайдер и модель | Настройка |
 |---|---|---|
 | STT | ElevenLabs Scribe v2 realtime (`scribe_v2_realtime`, язык `en`), потоковое распознавание | ключ `ELEVEN_API_KEY` |
-| LLM | Gemini `gemini-3.5-flash` с минимальным «размышлением» (`thinkingLevel: MINIMAL`): первое слово ~1,3 с. `gemini-2.5-flash` недоступна новым пользователям API, `gemini-3.8-flash` в замере отвечала 37–62 с или 503 (перегружена) | ключ `GOOGLE_API_KEY`, модель — `GEMINI_MODEL`, уровень — `GEMINI_THINKING_LEVEL` |
+| LLM | Gemini `gemini-3.5-flash-lite` с `thinkingLevel: MINIMAL` (первое слово ~1 с). Бесплатный лимит — 20 запросов в день на модель: у `gemini-3.5-flash` он был исчерпан, а `gemini-2.5-flash` недоступна новым пользователям API | ключ `GOOGLE_API_KEY`, модель — `GEMINI_MODEL`, уровень — `GEMINI_THINKING_LEVEL` |
 | TTS | ElevenLabs Flash v2.5 (`eleven_flash_v2_5`), минимальная задержка | голос — `ELEVEN_VOICE_ID` (пусто = голос плагина по умолчанию) |
 | VAD | Silero, локально в агенте | — |
 

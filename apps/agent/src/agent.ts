@@ -35,7 +35,7 @@ if (missingKeys.length > 0) {
   process.exit(1);
 }
 
-const GEMINI_MODEL = env.GEMINI_MODEL ?? 'gemini-3.5-flash';
+const GEMINI_MODEL = env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
 // Thinking delays the first spoken word by seconds; supported levels vary per model
 // (gemini-3.8-flash rejects MINIMAL).
 const GEMINI_THINKING_LEVEL =

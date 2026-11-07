@@ -48,7 +48,7 @@ The agent does **not** reload on file changes: restart `pnpm dev` (or `pnpm dev:
 | List versions | `lk agent versions` |
 | List secret names | `lk agent secrets` |
 | Update secrets from `.env` | `lk agent update-secrets --secrets-file .env` (restarts the agent) |
-| Update one secret | `lk agent update-secrets --secrets "GEMINI_MODEL=gemini-3.5-flash"` |
+| Update one secret | `lk agent update-secrets --secrets "GEMINI_MODEL=gemini-3.5-flash-lite"` |
 
 Notes:
 - `lk agent deploy` uploads your **working directory**, including uncommitted changes. Commit first so the deployed version matches git.
@@ -87,7 +87,8 @@ lk agent status                    # Running, 1/1 replicas
 | `Missing GOOGLE_API_KEY and ELEVEN_API_KEY` | agent logs | Add the keys to `.env` / secrets |
 | Gemini `403 SERVICE_DISABLED` / `API_KEY_SERVICE_BLOCKED` | agent logs | Use a key from Google AI Studio |
 | Gemini `404 ... no longer available` or `503 high demand` | agent logs | Change `GEMINI_MODEL` (and `GEMINI_THINKING_LEVEL=LOW` if the model rejects `MINIMAL`) |
-| Replies take many seconds | agent logs, timestamps | Keep `GEMINI_THINKING_LEVEL=MINIMAL` with `gemini-3.5-flash` |
+| Replies take many seconds | agent logs, timestamps | Keep `GEMINI_THINKING_LEVEL=MINIMAL` with `gemini-3.5-flash-lite` |
+| Gemini `429` quota exceeded | agent logs | The free tier allows 20 requests a day per model. Switch `GEMINI_MODEL` to one with quota left (`gemini-3.1-flash-lite` is the backup) and run `lk agent update-secrets --secrets-file .env` |
 | Tutor reacts to other people talking | — | Use a headset in noisy rooms |
 | `lk agent deploy` build fails | `lk agent logs --log-type build` | Check `pnpm-lock.yaml` is committed and up to date (`pnpm install`) |
 
