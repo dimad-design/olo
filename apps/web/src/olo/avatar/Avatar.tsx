@@ -39,6 +39,7 @@ export const Avatar = forwardRef<AvatarHandle, AvatarProps>(
       eye = null,
       outfit = "none",
       size = 180,
+      bleed = 0.3,
       followCursor = true,
       look = null,
       bodyColor = null,
@@ -228,19 +229,22 @@ export const Avatar = forwardRef<AvatarHandle, AvatarProps>(
         // Update physics & tweens
         engine.update(dt);
 
-        // Render to canvas with Retina DPR scaling
+        // Render to canvas with Retina DPR scaling. The canvas is `pad` larger on every
+        // side; the engine still draws into a size×size box offset by `pad`.
         const ctx = canvas.getContext("2d");
         if (ctx) {
           const dpr = Math.min(2, window.devicePixelRatio || 1);
-          const px = Math.round(size * dpr);
+          const pad = Math.round(size * bleed);
+          const full = size + pad * 2;
+          const px = Math.round(full * dpr);
 
           if (canvas.width !== px || canvas.height !== px) {
             canvas.width = px;
             canvas.height = px;
           }
 
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          ctx.clearRect(0, 0, size, size);
+          ctx.setTransform(dpr, 0, 0, dpr, pad * dpr, pad * dpr);
+          ctx.clearRect(-pad, -pad, full, full);
 
           ctx.save();
           engine.applyDance(ctx, size, size);
@@ -256,11 +260,11 @@ export const Avatar = forwardRef<AvatarHandle, AvatarProps>(
       return () => {
         cancelAnimationFrame(rafId);
       };
-    }, [size, look, followCursor, engine]);
+    }, [size, bleed, look, followCursor, engine]);
 
     // Handle interactive clicks
     const handleClick = useCallback(
-      (e: React.MouseEvent<HTMLCanvasElement>) => {
+      (e: React.MouseEvent<HTMLElement>) => {
         if (interactive) {
           engine.slap();
         }
@@ -270,7 +274,7 @@ export const Avatar = forwardRef<AvatarHandle, AvatarProps>(
     );
 
     const handleDoubleClick = useCallback(
-      (e: React.MouseEvent<HTMLCanvasElement>) => {
+      (e: React.MouseEvent<HTMLElement>) => {
         if (interactive) {
           engine.greet();
         }
@@ -279,13 +283,17 @@ export const Avatar = forwardRef<AvatarHandle, AvatarProps>(
       [interactive, engine, onDoubleClick]
     );
 
+    const pad = Math.round(size * bleed);
+
+    // The span is the layout and click box; the canvas overflows it by `pad` and lets
+    // clicks through, so the bleed never covers neighbouring controls.
     return (
-      <canvas
-        ref={canvasRef}
+      <span
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
-        className={className}
+        className={className ? `olo-avatar ${className}` : "olo-avatar"}
         style={{
+          position: "relative",
           width: `${size}px`,
           height: `${size}px`,
           display: "inline-block",
@@ -293,7 +301,19 @@ export const Avatar = forwardRef<AvatarHandle, AvatarProps>(
           cursor: interactive ? "pointer" : "default",
           ...style,
         }}
-      />
+      >
+        <canvas
+          ref={canvasRef}
+          style={{
+            position: "absolute",
+            left: `${-pad}px`,
+            top: `${-pad}px`,
+            width: `${size + pad * 2}px`,
+            height: `${size + pad * 2}px`,
+            pointerEvents: "none",
+          }}
+        />
+      </span>
     );
   }
 );
