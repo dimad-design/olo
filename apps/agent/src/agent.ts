@@ -207,6 +207,9 @@ export default defineAgent<ProcessData>({
       // Krisp NC (included with LiveKit Cloud) runs before VAD. A phone drops the
       // browser voiceIsolation constraint, so room noise would otherwise open a turn.
       inputOptions: { closeOnDisconnect: false, noiseCancellation: NoiseCancellation() },
+      // Flash sends PCM faster than realtime. The default 200 ms ring buffer
+      // drops the overflow, which is a hole in the same sentence.
+      outputOptions: { queueSizeMs: 1000 },
     });
     await ctx.connect();
 
