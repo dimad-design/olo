@@ -1,0 +1,32 @@
+[
+  {
+    "id": "articles-1",
+    "instructionDe": "Ergänze den Artikel.",
+    "instructionEn": "Fill in the article.",
+    "items": [
+      { "noun": "Hund", "article": "der", "translation": "dog", "memoryHint": "Imagine a dog hunting: Hund." },
+      { "noun": "Katze", "article": "die", "translation": "cat", "memoryHint": "Katze sounds like cat with a z." },
+      { "noun": "Haus", "article": "das", "translation": "house", "memoryHint": "Haus sounds almost like house." }
+    ]
+  },
+  {
+    "id": "articles-2",
+    "instructionDe": "Ergänze den Artikel.",
+    "instructionEn": "Fill in the article.",
+    "items": [
+      { "noun": "Ball", "article": "der", "translation": "ball", "memoryHint": "Ball is the same word in English." },
+      { "noun": "Blume", "article": "die", "translation": "flower", "memoryHint": "A blooming flower: Blume." },
+      { "noun": "Buch", "article": "das", "translation": "book", "memoryHint": "Buch sounds like book." }
+    ]
+  },
+  {
+    "id": "articles-3",
+    "instructionDe": "Ergänze den Artikel.",
+    "instructionEn": "Fill in the article.",
+    "items": [
+      { "noun": "Apfel", "article": "der", "translation": "apple", "memoryHint": "Apfel sounds like apple." },
+      { "noun": "Maus", "article": "die", "translation": "mouse", "memoryHint": "Maus sounds like mouse." },
+      { "noun": "Auto", "article": "das", "translation": "car", "memoryHint": "An auto-mobile is a car." }
+    ]
+  }
+]

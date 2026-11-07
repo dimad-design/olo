@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  '@livekit/blingfire': true
+  '@livekit/local-inference': true
+  esbuild: true
+  onnxruntime-node: true

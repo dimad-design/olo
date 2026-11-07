@@ -1,0 +1,24 @@
+{
+  "name": "@tutor/agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/agent.ts dev",
+    "start": "tsx src/agent.ts start",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@livekit/agents": "^1.9.5",
+    "@livekit/agents-plugin-silero": "^1.9.5",
+    "@livekit/rtc-node": "^1.1.0",
+    "@tutor/shared": "workspace:*",
+    "dotenv": "^18.0.9",
+    "zod": "^4.1.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
