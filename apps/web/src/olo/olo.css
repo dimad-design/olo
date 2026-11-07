@@ -27,7 +27,7 @@
 
 /* ---------- Mascot ---------- */
 .olo-mascot { position: relative; display: grid; place-items: center; flex: none; }
-.olo-mascot canvas { position: relative; z-index: 1; }
+.olo-mascot .olo-avatar { z-index: 1; }
 .olo-mascot-halo::before {
   content: ""; position: absolute; inset: 8%; border-radius: 50%; z-index: 0;
   background: radial-gradient(circle at 50% 45%, var(--glow-peach), var(--glow-lilac) 62%, transparent 72%);

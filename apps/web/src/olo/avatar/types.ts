@@ -83,6 +83,12 @@ export interface AvatarProps {
   outfit?: OutfitSelection;
   /** Display size in pixels (both width and height, defaults to 180) */
   size?: number;
+  /**
+   * Extra canvas on every side, as a fraction of `size` (defaults to 0.3). Hands, hats,
+   * the glow, dance moves and particles reach past the `size` box; the bleed keeps them
+   * from being cut off without changing the layout box or the click area.
+   */
+  bleed?: number;
   /** Whether Olo's gaze follows the cursor (defaults to true) */
   followCursor?: boolean;
   /** Manual look direction: x: -1..1, y: -1..1 (positive y is up) */
@@ -102,9 +108,9 @@ export interface AvatarProps {
   /** Sound player implementation */
   sound?: SoundPlayer | null;
   /** Click event handler */
-  onClick?: (event: React.MouseEvent<HTMLCanvasElement>) => void;
+  onClick?: (event: React.MouseEvent<HTMLElement>) => void;
   /** Double click event handler */
-  onDoubleClick?: (event: React.MouseEvent<HTMLCanvasElement>) => void;
+  onDoubleClick?: (event: React.MouseEvent<HTMLElement>) => void;
   /** Triggered when Olo gets poked too many times in a row */
   onDizzy?: () => void;
   /** CSS class name */
