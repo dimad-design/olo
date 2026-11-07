@@ -8,18 +8,29 @@ import {
   defineAgent,
   voice,
 } from '@livekit/agents';
+import * as elevenlabs from '@livekit/agents-plugin-elevenlabs';
+import * as google from '@livekit/agents-plugin-google';
 import * as silero from '@livekit/agents-plugin-silero';
 import dotenv from 'dotenv';
 import { GREETING_INSTRUCTIONS, TUTOR_INSTRUCTIONS } from '@tutor/shared';
 
 dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), quiet: true });
 
-const STT_MODEL = process.env.STT_MODEL ?? 'deepgram/nova-3:en';
-const LLM_MODEL = process.env.LLM_MODEL ?? 'openai/gpt-4.1-mini';
-const TTS_MODEL = process.env.TTS_MODEL ?? 'cartesia/sonic-3';
+const env = process.env;
+
+// Read by the plugins directly. Required so the agent never falls back to LiveKit Inference,
+// whose free-plan credit is tiny.
+const missingKeys = ['GOOGLE_API_KEY', 'ELEVEN_API_KEY'].filter((key) => !env[key]);
+if (missingKeys.length > 0) {
+  console.error(`Missing ${missingKeys.join(' and ')} (see .env.example)`);
+  process.exit(1);
+}
+
+const GEMINI_MODEL = env.GEMINI_MODEL ?? 'gemini-2.5-flash';
+const ELEVEN_VOICE_ID = env.ELEVEN_VOICE_ID || undefined;
 // Uploads session audio and transcripts to LiveKit Cloud. Set to "false" before real children
 // use the app (design doc, Non-Goals).
-const RECORD_SESSIONS = process.env.RECORD_SESSIONS !== 'false';
+const RECORD_SESSIONS = env.RECORD_SESSIONS !== 'false';
 
 type ProcessData = { vad: VAD };
 
@@ -36,9 +47,9 @@ export default defineAgent<ProcessData>({
   entry: async (ctx: JobContext<ProcessData>) => {
     const session = new voice.AgentSession({
       vad: ctx.proc.userData.vad,
-      stt: STT_MODEL,
-      llm: LLM_MODEL,
-      tts: TTS_MODEL,
+      stt: new elevenlabs.STT({ model: 'scribe_v2_realtime', languageCode: 'en' }),
+      llm: new google.LLM({ model: GEMINI_MODEL }),
+      tts: new elevenlabs.TTS({ model: 'eleven_flash_v2_5', voiceId: ELEVEN_VOICE_ID }),
     });
 
     // TODO(photo): register a byte stream handler for IMAGE_BYTE_STREAM_TOPIC, base64 the
@@ -55,6 +66,6 @@ cli.runApp(
   new ServerOptions({
     agent: fileURLToPath(import.meta.url),
     // Each idle process preloads the VAD (~250 MB); the default of 4 overflows small instances.
-    numIdleProcesses: Number(process.env.AGENT_IDLE_PROCESSES ?? 1),
+    numIdleProcesses: Number(env.AGENT_IDLE_PROCESSES ?? 1),
   }),
 );

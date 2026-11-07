@@ -2,7 +2,9 @@ packages:
   - apps/*
   - packages/*
 allowBuilds:
+  '@google/genai': false
   '@livekit/blingfire': true
   '@livekit/local-inference': true
   esbuild: true
   onnxruntime-node: true
+  protobufjs: false
