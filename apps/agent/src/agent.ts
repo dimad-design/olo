@@ -77,15 +77,6 @@ export default defineAgent<ProcessData>({
     // TODO(photo): register a byte stream handler for IMAGE_BYTE_STREAM_TOPIC, base64 the
     // bytes and append llm.createImageContent(...) to the agent chat context (design doc 6.3).
 
-    await session.start({
-      agent: new Tutor(),
-      room: ctx.room,
-      record: RECORD_SESSIONS,
-      // A page reload disconnects with CLIENT_INITIATED; keep the conversation for a rejoin.
-      inputOptions: { closeOnDisconnect: false },
-    });
-    await ctx.connect();
-
     let rejoinTimer: NodeJS.Timeout | undefined;
     let ending = false;
 
@@ -100,18 +91,19 @@ export default defineAgent<ProcessData>({
     };
 
     const isChild = (participant: RemoteParticipant) =>
-      participant.kind === ParticipantKind.STANDARD;
+      participant.kind === ParticipantKind.STANDARD && participant.identity.startsWith('child-');
 
     ctx.room.on(RoomEvent.ParticipantDisconnected, (participant) => {
       if (!isChild(participant)) return;
+      // With an unclean reload the old connection's disconnect can arrive after the new
+      // connection joined; the child is still here, so don't cut off the tutor.
+      if (ctx.room.remoteParticipants.has(participant.identity)) return;
       // Throws if nothing interruptible is playing; there is nothing to stop then.
       try {
         session.interrupt().await.catch(() => {});
       } catch {}
       clearTimeout(rejoinTimer);
       rejoinTimer = setTimeout(() => {
-        // With an unclean reload the old connection's disconnect can arrive after the new
-        // connection joined, so check who is in the room instead of trusting event order.
         if (ctx.room.remoteParticipants.has(participant.identity)) return;
         void endSession('child did not return');
       }, REJOIN_GRACE_SECONDS * 1000);
@@ -120,6 +112,15 @@ export default defineAgent<ProcessData>({
     ctx.room.on(RoomEvent.ParticipantConnected, (participant) => {
       if (isChild(participant)) clearTimeout(rejoinTimer);
     });
+
+    await session.start({
+      agent: new Tutor(),
+      room: ctx.room,
+      record: RECORD_SESSIONS,
+      // A page reload disconnects with CLIENT_INITIATED; keep the conversation for a rejoin.
+      inputOptions: { closeOnDisconnect: false },
+    });
+    await ctx.connect();
 
     const localParticipant = ctx.room.localParticipant!;
     localParticipant.registerRpcMethod(END_SESSION_RPC, async () => {
