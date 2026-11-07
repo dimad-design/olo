@@ -17,7 +17,9 @@ pnpm install
 cp .env.example .env               # then fill in the keys
 ```
 
-`.env` needs `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `GOOGLE_API_KEY` (create it in [Google AI Studio](https://aistudio.google.com/apikey)) and `ELEVEN_API_KEY`.
+`.env` needs `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `DEEPSEEK_API_KEY` (create it on [platform.deepseek.com](https://platform.deepseek.com/api_keys) and top up the balance) and `ELEVEN_API_KEY`.
+
+The LLM is DeepSeek (`deepseek-flash`) by default. Gemini is the fallback: set `LLM_PROVIDER=gemini` and `GOOGLE_API_KEY` (create it in [Google AI Studio](https://aistudio.google.com/apikey)).
 
 ## Local development
 
@@ -48,7 +50,8 @@ The agent does **not** reload on file changes: restart `pnpm dev` (or `pnpm dev:
 | List versions | `lk agent versions` |
 | List secret names | `lk agent secrets` |
 | Update secrets from `.env` | `lk agent update-secrets --secrets-file .env` (restarts the agent) |
-| Update one secret | `lk agent update-secrets --secrets "GEMINI_MODEL=gemini-3.5-flash-lite"` |
+| Update one secret | `lk agent update-secrets --secrets "DEEPSEEK_MODEL=deepseek-flash"` |
+| Switch the LLM to Gemini (fallback) | `lk agent update-secrets --secrets "LLM_PROVIDER=gemini"` (`GOOGLE_API_KEY` must be set) |
 
 Notes:
 - `lk agent deploy` uploads your **working directory**, including uncommitted changes. Commit first so the deployed version matches git.
@@ -56,6 +59,7 @@ Notes:
 - LiveKit injects `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` itself; `update-secrets` skips them.
 - Rollback (`lk agent rollback --version <v>`) needs a paid plan. On the free plan, check out the old commit and `lk agent deploy` instead.
 - The free plan has cold starts: open the app once a few minutes before a demo.
+- The agent exits on start if the chosen provider's key is missing. Before deploying a version where DeepSeek is the default, run `lk agent update-secrets --secrets-file .env` with `DEEPSEEK_API_KEY` filled in.
 
 ## Web app on Vercel
 
@@ -73,7 +77,9 @@ Project settings: Root Directory `apps/web`; install and build commands come fro
 lk agent status                    # Running, 1/1 replicas
 ```
 
-Mind the Gemini quota: the free tier allows 20 requests a day per model, and every reply (greeting, each answer, each photo) is one request. A full CUJ-1 run takes about 8–10. Rehearse on the backup model (`GEMINI_MODEL=gemini-3.1-flash-lite`) and switch back to `gemini-3.5-flash-lite` only for the demo itself.
+Check the DeepSeek balance on [platform.deepseek.com](https://platform.deepseek.com/usage): DeepSeek is pay-as-you-go, and every reply (greeting, each answer, each photo) is one request. A full CUJ-1 run takes about 8–10.
+
+If you fall back to Gemini, mind its quota: the free tier allows 20 requests a day per model. Rehearse on the backup model (`GEMINI_MODEL=gemini-3.1-flash-lite`) and switch back to `gemini-3.5-flash-lite` only for the demo itself.
 
 1. Stop any local agent (`pnpm dev` / `pnpm dev:agent`).
 2. Open the Vercel URL on the phone once to warm up the agent.
@@ -85,19 +91,27 @@ Mind the Gemini quota: the free tier allows 20 requests a day per model, and eve
 | Symptom | Where to look | Usual fix |
 |---|---|---|
 | Start button shows an error | Vercel logs | LiveKit env vars missing or wrong in Vercel |
-| Connected, tutor silent or keeps saying "Sorry, can you say that again?" | `lk agent logs` (or local terminal), look for `Tutor llm_error` / `stt_error` | Gemini/ElevenLabs error: fix the key or switch the model, `update-secrets`. After 4 failures in a row from one provider the session closes, the agent deletes the room, and the page returns to the start screen on its own |
-| `Missing GOOGLE_API_KEY and ELEVEN_API_KEY` | agent logs | Add the keys to `.env` / secrets |
+| Connected, tutor silent or keeps saying "Sorry, can you say that again?" | `lk agent logs` (or local terminal), look for `Tutor llm_error` / `stt_error` | DeepSeek/Gemini/ElevenLabs error: fix the key or switch the model, `update-secrets`. After 4 failures in a row from one provider the session closes, the agent deletes the room, and the page returns to the start screen on its own |
+| `Missing DEEPSEEK_API_KEY and ELEVEN_API_KEY` (or `GOOGLE_API_KEY`) | agent logs | Add the keys to `.env` / secrets. The LLM key needed depends on `LLM_PROVIDER` |
+| `Unknown LLM_PROVIDER` | agent logs | Set `LLM_PROVIDER` to `deepseek` or `gemini` |
+| DeepSeek `401` | agent logs | Wrong or revoked `DEEPSEEK_API_KEY`: create a new one and `update-secrets` |
+| DeepSeek `402 Insufficient Balance` | agent logs | Top up on [platform.deepseek.com](https://platform.deepseek.com/top_up), or switch to Gemini (`LLM_PROVIDER=gemini`) |
+| Olo ignores the photo or invents the exercise (DeepSeek) | agent logs | Keep `DEEPSEEK_MODEL=deepseek-flash`; other DeepSeek models don't read images |
+| Replies take many seconds (DeepSeek) | agent logs, `latency llm_ttft=` | Keep `DEEPSEEK_THINKING=disabled` |
 | Gemini `403 SERVICE_DISABLED` / `API_KEY_SERVICE_BLOCKED` | agent logs | Use a key from Google AI Studio |
 | Gemini `404 ... no longer available` or `503 high demand` | agent logs | Change `GEMINI_MODEL` (and `GEMINI_THINKING_LEVEL=LOW` if the model rejects `MINIMAL`) |
-| Replies take many seconds | agent logs, timestamps | Keep `GEMINI_THINKING_LEVEL=MINIMAL` with `gemini-3.5-flash-lite` |
+| Replies take many seconds (Gemini) | agent logs, timestamps | Keep `GEMINI_THINKING_LEVEL=MINIMAL` with `gemini-3.5-flash-lite` |
 | Gemini `429` quota exceeded | agent logs | The free tier allows 20 requests a day per model. Switch `GEMINI_MODEL` to one with quota left (`gemini-3.1-flash-lite` is the backup) and run `lk agent update-secrets --secrets-file .env` |
 | Tutor reacts to other people talking | — | Use a headset in noisy rooms |
 | `lk agent deploy` build fails | `lk agent logs --log-type build` | Check `pnpm-lock.yaml` is committed and up to date (`pnpm install`) |
 
-Check a Google key directly:
+Check a key directly:
 
 ```bash
 set -a; source .env; set +a
+# DeepSeek: lists models if the key works
+curl -s https://api.deepseek.com/models -H "Authorization: Bearer $DEEPSEEK_API_KEY" | head -5
+# Gemini
 curl -s "https://generativelanguage.googleapis.com/v1beta/models/$GEMINI_MODEL?key=$GOOGLE_API_KEY" | head -5
 ```
 

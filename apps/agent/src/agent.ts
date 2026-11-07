@@ -11,6 +11,7 @@ import {
 } from '@livekit/agents';
 import * as elevenlabs from '@livekit/agents-plugin-elevenlabs';
 import * as google from '@livekit/agents-plugin-google';
+import * as openai from '@livekit/agents-plugin-openai';
 import * as silero from '@livekit/agents-plugin-silero';
 import { ThinkingLevel } from '@google/genai';
 import { type ByteStreamReader, ParticipantKind, type RemoteParticipant, RoomEvent } from '@livekit/rtc-node';
@@ -30,14 +31,23 @@ dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), 
 
 const env = process.env;
 
-// Read by the plugins directly. Required so the agent never falls back to LiveKit Inference,
-// whose free-plan credit is tiny.
-const missingKeys = ['GOOGLE_API_KEY', 'ELEVEN_API_KEY'].filter((key) => !env[key]);
+const LLM_PROVIDER = env.LLM_PROVIDER ?? 'deepseek';
+const LLM_KEYS: Record<string, string> = { deepseek: 'DEEPSEEK_API_KEY', gemini: 'GOOGLE_API_KEY' };
+if (!LLM_KEYS[LLM_PROVIDER]) {
+  console.error(`Unknown LLM_PROVIDER "${LLM_PROVIDER}" (use deepseek or gemini)`);
+  process.exit(1);
+}
+
+// Required so the agent never falls back to LiveKit Inference, whose free-plan credit is tiny.
+const missingKeys = [LLM_KEYS[LLM_PROVIDER], 'ELEVEN_API_KEY'].filter((key) => !env[key]);
 if (missingKeys.length > 0) {
   console.error(`Missing ${missingKeys.join(' and ')} (see .env.example)`);
   process.exit(1);
 }
 
+// Only deepseek-flash reads images; deepseek-v4-pro rejects the homework photo.
+const DEEPSEEK_MODEL = env.DEEPSEEK_MODEL ?? 'deepseek-flash';
+const DEEPSEEK_THINKING = env.DEEPSEEK_THINKING ?? 'disabled';
 const GEMINI_MODEL = env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
 // Thinking delays the first spoken word by seconds; supported levels vary per model
 // (gemini-3.8-flash rejects MINIMAL).
@@ -56,6 +66,29 @@ const APOLOGY_LINE = 'Sorry, can you say that again?';
 const APOLOGY_COOLDOWN_MS = 5000;
 
 type ProcessData = { vad: VAD };
+
+// DeepSeek thinks before answering by default, which delays the first spoken word by seconds,
+// and the plugin has no option for DeepSeek's switch.
+class DeepSeekLLM extends openai.LLM {
+  override chat(args: Parameters<openai.LLM['chat']>[0]) {
+    return super.chat({
+      ...args,
+      extraKwargs: { thinking: { type: DEEPSEEK_THINKING }, ...args.extraKwargs },
+    });
+  }
+}
+
+const createLLM = () =>
+  LLM_PROVIDER === 'deepseek'
+    ? new DeepSeekLLM({
+        model: DEEPSEEK_MODEL,
+        apiKey: env.DEEPSEEK_API_KEY,
+        baseURL: 'https://api.deepseek.com/v1',
+      })
+    : new google.LLM({
+        model: GEMINI_MODEL,
+        thinkingConfig: { thinkingLevel: GEMINI_THINKING_LEVEL },
+      });
 
 class Tutor extends voice.Agent {
   constructor() {
@@ -77,10 +110,7 @@ export default defineAgent<ProcessData>({
         // transcripts would only finalize when the session closes and the agent would never reply.
         serverVad: { vadSilenceThresholdSecs: 0.8 },
       }),
-      llm: new google.LLM({
-        model: GEMINI_MODEL,
-        thinkingConfig: { thinkingLevel: GEMINI_THINKING_LEVEL },
-      }),
+      llm: createLLM(),
       tts: new elevenlabs.TTS({ model: 'eleven_flash_v2_5', voiceId: ELEVEN_VOICE_ID }),
     });
 
@@ -98,8 +128,9 @@ export default defineAgent<ProcessData>({
       }
     });
 
-    // Without this the tutor just goes silent when Gemini or the STT fails (for example a 429
-    // once the free daily quota runs out). A TTS failure can't be spoken, so it is only logged.
+    // Without this the tutor just goes silent when the LLM or the STT fails (for example a 429
+    // once Gemini's free daily quota runs out, or a 402 once the DeepSeek balance is empty).
+    // A TTS failure can't be spoken, so it is only logged.
     // Recoverable errors are being retried by the framework; after a few unrecoverable ones per
     // provider the session closes on its own.
     let lastApology = 0;
