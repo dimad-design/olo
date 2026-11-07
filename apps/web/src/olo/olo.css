@@ -215,6 +215,8 @@
   display: grid; place-items: center; background: var(--ink); color: var(--on-ink);
 }
 .olo-composer.is-listening .olo-composer-mic { background: var(--violet); color: var(--on-violet); box-shadow: var(--shadow-lift); }
+.olo-composer.is-muted .olo-composer-mic { background: var(--surface-sunken); color: var(--ink-muted); }
+.olo-composer.is-muted .olo-composer-mic svg { opacity: .55; }
 
 /* ---------- TopBar ---------- */
 .olo-topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-2); min-height: var(--tap-sm); }
@@ -242,4 +244,9 @@
 .olo-line p { text-align: left; }
 .olo-start-hero { justify-content: center; }
 .olo-start-lead { max-width: 300px; }
+.olo-session { gap: var(--space-4); }
+.olo-session-stage { justify-content: center; gap: var(--space-3); }
+.olo-session-stage .olo-line { align-self: stretch; }
+.olo-room { min-height: 100dvh; background: var(--surface); }
 .olo-btn:disabled { opacity: .6; cursor: default; }
+.olo-start-audio { position: fixed; z-index: 10; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 56px); transform: translateX(-50%); }

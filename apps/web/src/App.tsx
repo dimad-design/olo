@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import {
-  BarVisualizer,
   LiveKitRoom,
   RoomAudioRenderer,
   StartAudio,
   useConnectionState,
+  useLocalParticipant,
   useRoomContext,
   useVoiceAssistant,
+  type AgentState,
 } from '@livekit/components-react';
-import { DisconnectReason } from 'livekit-client';
+import { ConnectionState, DisconnectReason } from 'livekit-client';
 import { END_SESSION_RPC, RESUME_SESSION_RPC, type TokenResponse } from '@tutor/shared';
-import { StartScreen } from './olo/index.ts';
+import { SessionScreen, StartScreen, type Turn } from './olo/index.ts';
 
 // sessionStorage survives a reload and is cleared when the tab closes.
 const SESSION_KEY = 'tutor.session';
@@ -72,7 +73,7 @@ export function App() {
 
   return (
     <LiveKitRoom
-      className="screen"
+      className="olo-room"
       serverUrl={session.connection.serverUrl}
       token={session.connection.participantToken}
       connect
@@ -87,7 +88,7 @@ export function App() {
     >
       <Session resumed={session.resumed} onEnd={endSession} />
       <RoomAudioRenderer />
-      <StartAudio label="Tap to enable sound" />
+      <StartAudio label="Tap to hear Olo" className="olo-btn olo-btn-primary olo-btn-md olo-start-audio" />
     </LiveKitRoom>
   );
 }
@@ -95,11 +96,17 @@ export function App() {
 function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
   const room = useRoomContext();
   const connectionState = useConnectionState();
-  const { state: agentState, audioTrack, agent } = useVoiceAssistant();
+  const { state: agentState, agent, agentTranscriptions } = useVoiceAssistant();
+  const { isMicrophoneEnabled } = useLocalParticipant();
   // A reload resets the browser's user activation, so audio stays blocked until a tap.
   // Ask for that tap before the agent says welcome back, otherwise it plays into a muted page.
   const [awaitingContinue, setAwaitingContinue] = useState(resumed);
   const [leaving, setLeaving] = useState(false);
+
+  const turn = toTurn(connectionState, agentState);
+  // Until Olo has joined once, a missing connection is the first call, not a dropped one.
+  const [metOlo, setMetOlo] = useState(false);
+  if (!metOlo && turn !== 'reconnecting') setMetOlo(true);
 
   async function continueSession() {
     if (!agent) return;
@@ -128,20 +135,49 @@ function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
     onEnd();
   }
 
+  function toggleMic() {
+    room.localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled).catch((e) => {
+      console.error('Could not switch the microphone', e);
+    });
+  }
+
+  function send(text: string) {
+    // The agent's room input reads typed text from this topic as a user turn.
+    room.localParticipant.sendText(text, { topic: CHAT_TOPIC }).catch((e) => {
+      console.error('Could not send text to Olo', e);
+    });
+  }
+
   return (
-    <>
-      <p className="status">
-        {connectionState === 'connected' ? `Tutor: ${agentState}` : `${connectionState}…`}
-      </p>
-      <BarVisualizer className="visualizer" state={agentState} track={audioTrack} barCount={5} />
-      {awaitingContinue && (
-        <button className="primary" onClick={continueSession} disabled={!agent}>
-          {agent ? 'Tap to continue' : 'Reconnecting…'}
-        </button>
-      )}
-      <button className="secondary" onClick={leave} disabled={leaving}>
-        {leaving ? 'Leaving…' : 'Leave'}
-      </button>
-    </>
+    <SessionScreen
+      turn={turn}
+      calling={!metOlo}
+      line={agentTranscriptions.at(-1)?.text}
+      micOn={isMicrophoneEnabled}
+      onMic={toggleMic}
+      onSend={send}
+      onBye={leave}
+      leaving={leaving}
+      awaitingContinue={awaitingContinue}
+      onContinue={agent ? continueSession : undefined}
+    />
   );
+}
+
+// The topic @livekit/agents listens on for typed user input.
+const CHAT_TOPIC = 'lk.chat';
+
+function toTurn(connection: ConnectionState, agent: AgentState): Turn {
+  if (connection !== ConnectionState.Connected) return 'reconnecting';
+  switch (agent) {
+    case 'listening':
+    case 'thinking':
+    case 'speaking':
+      return agent;
+    case 'idle':
+      return 'listening';
+    default:
+      // connecting, initializing, pre-connect-buffering, disconnected, failed
+      return 'reconnecting';
+  }
 }
