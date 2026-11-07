@@ -6,17 +6,20 @@ import {
   ServerOptions,
   cli,
   defineAgent,
+  llm,
   voice,
 } from '@livekit/agents';
 import * as elevenlabs from '@livekit/agents-plugin-elevenlabs';
 import * as google from '@livekit/agents-plugin-google';
 import * as silero from '@livekit/agents-plugin-silero';
 import { ThinkingLevel } from '@google/genai';
-import { ParticipantKind, type RemoteParticipant, RoomEvent } from '@livekit/rtc-node';
+import { type ByteStreamReader, ParticipantKind, type RemoteParticipant, RoomEvent } from '@livekit/rtc-node';
 import dotenv from 'dotenv';
 import {
   END_SESSION_RPC,
   GREETING_INSTRUCTIONS,
+  IMAGE_BYTE_STREAM_TOPIC,
+  PHOTO_INSTRUCTIONS,
   REJOIN_GRACE_SECONDS,
   RESUME_SESSION_RPC,
   TUTOR_INSTRUCTIONS,
@@ -44,6 +47,13 @@ const ELEVEN_VOICE_ID = env.ELEVEN_VOICE_ID || undefined;
 // Uploads session audio and transcripts to LiveKit Cloud. Set to "false" before real children
 // use the app (design doc, Non-Goals).
 const RECORD_SESSIONS = env.RECORD_SESSIONS !== 'false';
+
+// The page scales photos to 1280 px JPEG (a few hundred KB); anything far larger is not ours.
+const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+
+const APOLOGY_LINE = 'Sorry, can you say that again?';
+// Repeated STT errors would otherwise make Olo apologise over and over.
+const APOLOGY_COOLDOWN_MS = 5000;
 
 type ProcessData = { vad: VAD };
 
@@ -74,8 +84,37 @@ export default defineAgent<ProcessData>({
       tts: new elevenlabs.TTS({ model: 'eleven_flash_v2_5', voiceId: ELEVEN_VOICE_ID }),
     });
 
-    // TODO(photo): register a byte stream handler for IMAGE_BYTE_STREAM_TOPIC, base64 the
-    // bytes and append llm.createImageContent(...) to the agent chat context (design doc 6.3).
+    const tutor = new Tutor();
+
+    // "End of the child's phrase → start of the reply" (design doc, section 9) is the sum of
+    // eou + llm_ttft + tts_ttfb for one turn.
+    session.on(voice.AgentSessionEventTypes.MetricsCollected, ({ metrics }) => {
+      if (metrics.type === 'eou_metrics') {
+        console.log(`latency eou=${Math.round(metrics.endOfUtteranceDelayMs)}ms`);
+      } else if (metrics.type === 'llm_metrics') {
+        console.log(`latency llm_ttft=${Math.round(metrics.ttftMs)}ms`);
+      } else if (metrics.type === 'tts_metrics') {
+        console.log(`latency tts_ttfb=${Math.round(metrics.ttfbMs)}ms`);
+      }
+    });
+
+    // Without this the tutor just goes silent when Gemini or the STT fails (for example a 429
+    // once the free daily quota runs out). A TTS failure can't be spoken, so it is only logged.
+    // Recoverable errors are being retried by the framework; after a few unrecoverable ones per
+    // provider the session closes on its own.
+    let lastApology = 0;
+    session.on(voice.AgentSessionEventTypes.Error, ({ error }) => {
+      console.error(`Tutor ${error.type}`, error);
+      if (error.type !== 'llm_error' && error.type !== 'stt_error') return;
+      if (error.recoverable) return;
+      if (Date.now() - lastApology < APOLOGY_COOLDOWN_MS) return;
+      lastApology = Date.now();
+      try {
+        session.say(APOLOGY_LINE);
+      } catch {
+        // The session is already closing.
+      }
+    });
 
     let rejoinTimer: NodeJS.Timeout | undefined;
     let ending = false;
@@ -114,7 +153,7 @@ export default defineAgent<ProcessData>({
     });
 
     await session.start({
-      agent: new Tutor(),
+      agent: tutor,
       room: ctx.room,
       record: RECORD_SESSIONS,
       // A page reload disconnects with CLIENT_INITIATED; keep the conversation for a rejoin.
@@ -132,6 +171,30 @@ export default defineAgent<ProcessData>({
       clearTimeout(rejoinTimer);
       session.generateReply({ instructions: WELCOME_BACK_INSTRUCTIONS });
       return 'ok';
+    });
+
+    // The page sends the homework photo as a byte stream (design doc 6.3). It goes into the
+    // chat context as an image, so it stays visible to the LLM for the rest of the session.
+    const receivePhoto = async (reader: ByteStreamReader) => {
+      const { mimeType, totalSize } = reader.info;
+      if (totalSize !== undefined && totalSize > MAX_PHOTO_BYTES) {
+        throw new Error(`photo too large: ${totalSize} bytes`);
+      }
+      const bytes = Buffer.concat(await reader.readAll());
+      const image = `data:${mimeType || 'image/jpeg'};base64,${bytes.toString('base64')}`;
+      const chatCtx = tutor.chatCtx.copy();
+      chatCtx.addMessage({ role: 'user', content: [llm.createImageContent({ image })] });
+      await tutor.updateChatCtx(chatCtx);
+      // A new photo takes over from whatever Olo was saying.
+      try {
+        session.interrupt().await.catch(() => {});
+      } catch {}
+      session.generateReply({ instructions: PHOTO_INSTRUCTIONS });
+    };
+    ctx.room.registerByteStreamHandler(IMAGE_BYTE_STREAM_TOPIC, (reader, { identity }) => {
+      const sender = ctx.room.remoteParticipants.get(identity);
+      if (!sender || !isChild(sender)) return;
+      receivePhoto(reader).catch((e) => console.error('Could not read the homework photo', e));
     });
 
     ctx.addShutdownCallback(async () => clearTimeout(rejoinTimer));

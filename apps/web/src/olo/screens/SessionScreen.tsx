@@ -1,7 +1,7 @@
 import { Aura } from '../components/Aura.tsx';
 import { Button } from '../components/Button.tsx';
 import { Composer, TopBar } from '../components/Controls.tsx';
-import { OloLine } from '../components/Lesson.tsx';
+import { HomeworkPhoto, OloLine, type PhotoStatus } from '../components/Lesson.tsx';
 import { Mascot } from '../components/Mascot.tsx';
 import { TurnStatus, type Turn } from '../components/TurnStatus.tsx';
 
@@ -10,13 +10,16 @@ export interface SessionScreenProps {
   turn: Turn;
   /** Olo has not joined yet: the first call, as opposed to a dropped connection. */
   calling?: boolean;
-  /** The last thing Olo said. Only this line is shown, never a history. */
-  line?: string;
   /** The child's microphone is on. */
   micOn?: boolean;
   onMic?: () => void;
-  /** Typed fallback for when speech is not recognised. */
-  onSend?: (text: string) => void;
+  /** Object URL of the last homework photo, shown as a thumbnail in the top bar. */
+  photo?: string;
+  photoStatus?: PhotoStatus;
+  /** The last photo did not reach Olo; asks the child to try again. */
+  photoFailed?: boolean;
+  /** Called with the photo the child took or picked. */
+  onPhoto?: (photo: File) => void;
   onBye: () => void;
   leaving?: boolean;
   /**
@@ -27,14 +30,16 @@ export interface SessionScreenProps {
   onContinue?: () => void;
 }
 
-/** A voice lesson: Olo on a focus aura, the turn, Olo's last line and the composer. */
+/** A voice lesson: Olo on a focus aura, whose turn it is, the photo button and the mic. */
 export function SessionScreen({
   turn,
   calling = false,
-  line,
   micOn = true,
   onMic,
-  onSend,
+  photo,
+  photoStatus = 'ready',
+  photoFailed = false,
+  onPhoto,
   onBye,
   leaving = false,
   awaitingContinue = false,
@@ -51,14 +56,18 @@ export function SessionScreen({
     <main className="olo-screen">
       <Aura tone="focus">
         <div className="olo-screen-inner olo-session">
-          <TopBar onBye={onBye} byeDisabled={leaving} />
+          <TopBar
+            left={photo && <HomeworkPhoto src={photo} status={photoStatus} compact />}
+            onBye={onBye}
+            byeDisabled={leaving}
+          />
           <div className="olo-grow olo-center olo-session-stage">
             <Mascot mood={awaitingContinue ? 'idle' : turn} size={140} />
             {!awaitingContinue && <TurnStatus turn={turn} text={status} />}
-            {awaitingContinue ? (
-              <OloLine>You're back! Tap the button and we'll keep going.</OloLine>
-            ) : (
-              line && <OloLine>{line}</OloLine>
+            {/* No transcript of Olo's speech: the child listens instead of reading (child UI guidelines). */}
+            {awaitingContinue && <OloLine>You're back! Tap the button and we'll keep going.</OloLine>}
+            {!awaitingContinue && photoFailed && (
+              <OloLine tone="hint">That photo didn't reach me. Let's try again!</OloLine>
             )}
           </div>
           {awaitingContinue ? (
@@ -68,7 +77,13 @@ export function SessionScreen({
               </Button>
             </div>
           ) : (
-            <Composer listening={listening} micOn={micOn} onMic={onMic} onSend={onSend} />
+            <Composer
+              listening={listening}
+              micOn={micOn}
+              onMic={onMic}
+              photoLabel={photo ? 'New photo' : 'Show homework'}
+              onPhoto={onPhoto}
+            />
           )}
         </div>
       </Aura>

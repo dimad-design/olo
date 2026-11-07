@@ -5,7 +5,7 @@
 }
 
 /* ---------- Aura ---------- */
-.olo-aura { position: relative; overflow: hidden; background: var(--surface); isolation: isolate; }
+.olo-aura { position: relative; overflow: hidden; overflow: clip; background: var(--surface); isolation: isolate; }
 .olo-aura-blobs { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .olo-blob { position: absolute; border-radius: 50%; filter: blur(var(--blur-aura)); opacity: .9; }
 .olo-blob-peach { background: var(--glow-peach); width: 78%; height: 42%; left: 11%; top: -14%; }
@@ -188,35 +188,23 @@
 .olo-line-praise .olo-line-icon svg { fill: currentColor; }
 
 /* ---------- Composer ---------- */
-.olo-composer {
-  position: relative; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2);
-  border-radius: var(--radius-lg); background: var(--glass); border: 1px solid var(--glass-line);
-  box-shadow: var(--shadow-glass); backdrop-filter: blur(var(--blur-glass)); -webkit-backdrop-filter: blur(var(--blur-glass));
-}
-.olo-composer-glow { display: none; }
-.olo-composer { transition: box-shadow .3s ease; }
-.olo-composer.is-listening {
-  box-shadow: -22px 4px 30px var(--glow-peach), 22px 4px 30px var(--glow-sky), 0 14px 34px var(--glow-pink), 0 -6px 26px var(--glow-lilac);
-}
-.olo-composer-side {
-  width: var(--tap-md); height: var(--tap-md); border: 0; border-radius: 50%; flex: none; cursor: pointer;
-  display: grid; place-items: center; background: var(--surface-raised); color: var(--ink); box-shadow: var(--shadow-card);
-}
-.olo-composer-field {
-  flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); height: var(--tap-md);
-  padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink-muted);
-}
-.olo-composer-field input {
-  flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: 400 16px/20px var(--font-body); outline: none;
-}
-.olo-composer-field input::placeholder { color: var(--ink-muted); }
+/* No container: the photo button and the mic float on the aura. */
+.olo-composer { display: flex; align-items: center; gap: var(--space-4); }
+.olo-composer-photo { flex: 1; min-width: 0; padding: 0 var(--space-5); }
+.olo-composer-photo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .olo-composer-mic {
   width: var(--tap-lg); height: var(--tap-lg); border: 0; border-radius: 50%; flex: none; cursor: pointer;
-  display: grid; place-items: center; background: var(--ink); color: var(--on-ink);
+  display: grid; place-items: center; background: var(--surface-raised); color: var(--ink); box-shadow: var(--shadow-card);
+  transition: transform .12s ease, box-shadow .3s ease; -webkit-tap-highlight-color: transparent;
 }
-.olo-composer.is-listening .olo-composer-mic { background: var(--violet); color: var(--on-violet); box-shadow: var(--shadow-lift); }
-.olo-composer.is-muted .olo-composer-mic { background: var(--surface-sunken); color: var(--ink-muted); }
-.olo-composer.is-muted .olo-composer-mic svg { opacity: .55; }
+.olo-composer-mic:active { transform: translateY(3px); }
+.olo-composer.is-listening .olo-composer-mic {
+  box-shadow: -10px 2px 18px var(--glow-peach), 10px 2px 18px var(--glow-sky), 0 8px 20px var(--glow-pink), var(--shadow-card);
+}
+.olo-composer.is-muted .olo-composer-mic {
+  background: var(--glass); color: var(--ink-muted); border: 1px solid var(--glass-line); box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(var(--blur-glass)); -webkit-backdrop-filter: blur(var(--blur-glass));
+}
 
 /* ---------- TopBar ---------- */
 .olo-topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-2); min-height: var(--tap-sm); }
