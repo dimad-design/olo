@@ -10,6 +10,7 @@ import {
 } from '@livekit/components-react';
 import { DisconnectReason } from 'livekit-client';
 import { END_SESSION_RPC, RESUME_SESSION_RPC, type TokenResponse } from '@tutor/shared';
+import { StartScreen } from './olo/index.ts';
 
 // sessionStorage survives a reload and is cleared when the tab closes.
 const SESSION_KEY = 'tutor.session';
@@ -52,6 +53,8 @@ export function App() {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(connection));
       setSession({ connection, resumed: false });
     } catch (e) {
+      // The child sees a gentle line on the start screen; the details stay in the console.
+      console.error('Could not start a session', e);
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
@@ -64,16 +67,7 @@ export function App() {
   }
 
   if (!session) {
-    return (
-      <main className="screen">
-        <h1>Homework Buddy</h1>
-        <p className="subtitle">Show me your homework and let's solve it together.</p>
-        <button className="primary" onClick={start} disabled={loading}>
-          {loading ? 'Connecting…' : 'Start'}
-        </button>
-        {error && <p className="error">{error}</p>}
-      </main>
-    );
+    return <StartScreen onTalk={start} connecting={loading} failed={error !== null} />;
   }
 
   return (

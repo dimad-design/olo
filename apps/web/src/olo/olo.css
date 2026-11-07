@@ -1,0 +1,245 @@
+/* Olo UI components. Every value comes from tokens.css. */
+.olo-icon { flex: none; display: block; }
+:where(.olo-btn, .olo-chip, .olo-article, .olo-composer button, .olo-composer input):focus-visible {
+  outline: 3px solid var(--focus); outline-offset: 2px;
+}
+
+/* ---------- Aura ---------- */
+.olo-aura { position: relative; overflow: hidden; background: var(--surface); isolation: isolate; }
+.olo-aura-blobs { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.olo-blob { position: absolute; border-radius: 50%; filter: blur(var(--blur-aura)); opacity: .9; }
+.olo-blob-peach { background: var(--glow-peach); width: 78%; height: 42%; left: 11%; top: -14%; }
+.olo-blob-lilac { background: var(--glow-lilac); width: 62%; height: 46%; right: -26%; top: 26%; }
+.olo-blob-pink { background: var(--glow-pink); width: 60%; height: 38%; left: -28%; bottom: 8%; }
+.olo-blob-sky { background: var(--glow-sky); width: 80%; height: 30%; left: 10%; bottom: -16%; opacity: .7; }
+.olo-aura-warm .olo-blob-peach { width: 96%; height: 52%; left: 2%; opacity: 1; }
+.olo-aura-warm .olo-blob-sky { opacity: .4; }
+.olo-aura-focus .olo-blob { opacity: .55; }
+.olo-aura-focus .olo-blob-peach { width: 60%; height: 30%; left: 20%; }
+.olo-aura-praise .olo-blob-peach { width: 90%; height: 50%; left: 5%; top: -6%; }
+.olo-aura-praise .olo-blob-pink { left: auto; right: -20%; bottom: 30%; }
+.olo-aura-content { position: relative; height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .olo-blob-lilac { animation: olo-drift 14s ease-in-out infinite alternate; }
+  .olo-blob-pink { animation: olo-drift 18s ease-in-out infinite alternate-reverse; }
+}
+@keyframes olo-drift { to { transform: translate(-8%, 6%) scale(1.08); } }
+
+/* ---------- Mascot ---------- */
+.olo-mascot { position: relative; display: grid; place-items: center; flex: none; }
+.olo-mascot canvas { position: relative; z-index: 1; }
+.olo-mascot-halo::before {
+  content: ""; position: absolute; inset: 8%; border-radius: 50%; z-index: 0;
+  background: radial-gradient(circle at 50% 45%, var(--glow-peach), var(--glow-lilac) 62%, transparent 72%);
+  filter: blur(var(--blur-halo)); opacity: .95; transition: background .4s;
+}
+.olo-mascot-thinking::before, .olo-mascot-looking::before { background: radial-gradient(circle at 50% 45%, var(--glow-lilac), var(--glow-sky) 64%, transparent 72%); }
+.olo-mascot-listening::before { background: radial-gradient(circle at 50% 45%, var(--glow-peach), var(--glow-sky) 64%, transparent 72%); }
+.olo-mascot-praise::before { background: radial-gradient(circle at 50% 45%, var(--star), var(--glow-peach) 50%, transparent 72%); }
+.olo-mascot-reconnecting::before { opacity: .45; }
+@media (prefers-reduced-motion: no-preference) {
+  .olo-mascot-listening::before, .olo-mascot-speaking::before { animation: olo-breathe 2.4s ease-in-out infinite; }
+}
+@keyframes olo-breathe { 50% { transform: scale(1.08); opacity: 1; } }
+
+/* ---------- TurnStatus ---------- */
+.olo-turn {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: 40px;
+  padding: 0 var(--space-4) 0 var(--space-3); border-radius: var(--radius-pill);
+  font: 500 15px/20px var(--font-body); background: var(--glass); color: var(--ink);
+  border: 1px solid var(--glass-line); backdrop-filter: blur(var(--blur-glass)); -webkit-backdrop-filter: blur(var(--blur-glass));
+}
+.olo-turn-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
+.olo-turn-listening { background: var(--sun); color: var(--sun-ink); border-color: transparent; }
+.olo-turn-thinking, .olo-turn-looking { background: var(--lilac); color: var(--lilac-ink); border-color: transparent; }
+.olo-turn-speaking .olo-turn-icon { background: var(--violet); color: var(--on-violet); }
+.olo-turn-reconnecting { color: var(--ink-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .olo-turn-listening .olo-turn-icon { animation: olo-pulse 1.6s ease-in-out infinite; }
+  .olo-turn-reconnecting .olo-turn-icon svg { animation: olo-spin 1.4s linear infinite; }
+}
+@keyframes olo-pulse { 50% { transform: scale(1.18); } }
+@keyframes olo-spin { to { transform: rotate(360deg); } }
+
+/* ---------- Button ---------- */
+.olo-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  border: 0; border-radius: var(--radius-pill); cursor: pointer; font: 600 18px/22px var(--font-body);
+  transition: transform .12s ease, box-shadow .12s ease; -webkit-tap-highlight-color: transparent;
+}
+.olo-btn-lg { min-height: var(--tap-lg); padding: 0 28px; }
+.olo-btn-md { min-height: var(--tap-md); padding: 0 24px; }
+.olo-btn-sm { min-height: var(--tap-sm); padding: 0 16px 0 12px; font-size: 16px; }
+.olo-btn-block { width: 100%; }
+.olo-btn-primary { background: var(--violet); color: var(--on-violet); box-shadow: var(--shadow-violet-edge), var(--shadow-lift); }
+.olo-btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--violet-edge); }
+.olo-btn-glass {
+  background: var(--glass); color: var(--ink); border: 1px solid var(--glass-line); box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(var(--blur-glass)); -webkit-backdrop-filter: blur(var(--blur-glass));
+}
+.olo-btn-glass:active { transform: scale(.97); }
+.olo-btn-ink { background: var(--ink); color: var(--on-ink); }
+.olo-btn-ink:active { transform: scale(.97); }
+.olo-btn-quiet { background: transparent; color: var(--ink-muted); }
+.olo-btn-quiet:active { color: var(--ink); }
+
+/* ---------- ArticleChoice ---------- */
+.olo-articles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
+.olo-article {
+  --a: var(--der); --a-soft: var(--der-soft);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: var(--article-h); border-radius: var(--radius-md); cursor: pointer;
+  background: var(--a-soft); color: var(--a); border: 2px solid transparent;
+  box-shadow: 0 4px 0 var(--a); transition: transform .12s ease, box-shadow .12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.olo-article-die { --a: var(--die); --a-soft: var(--die-soft); }
+.olo-article-das { --a: var(--das); --a-soft: var(--das-soft); }
+.olo-article:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--a); }
+.olo-article-word { font: 700 32px/36px var(--font-learn); }
+.olo-article-note { display: inline-flex; align-items: center; gap: var(--space-1); font: 500 14px/18px var(--font-body); color: var(--ink-muted); }
+.olo-article.is-correct { background: var(--a); color: var(--on-article); }
+.olo-article.is-correct .olo-article-note { color: var(--on-article); }
+.olo-article.is-retry { background: var(--surface-raised); border: 2px dashed var(--a); box-shadow: none; }
+.olo-article.is-retry .olo-article-note { color: var(--sun-ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .olo-article.is-retry { animation: olo-nudge .5s ease 1; }
+  .olo-article.is-correct { animation: olo-pop .4s ease 1; }
+}
+@keyframes olo-nudge { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@keyframes olo-pop { 50% { transform: scale(1.06); } }
+
+/* ---------- WordCard ---------- */
+.olo-word {
+  background: var(--surface-raised); border-radius: var(--radius-lg); box-shadow: var(--shadow-card);
+  padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2);
+}
+.olo-word-prompt { font: 500 15px/20px var(--font-body); color: var(--ink-muted); }
+.olo-word-row { display: flex; align-items: center; gap: var(--space-3); }
+.olo-word-slot {
+  min-width: 92px; height: 56px; padding: 0 var(--space-3); border-radius: var(--radius-sm);
+  background: var(--surface-sunken); border: 2px dashed var(--line);
+  display: grid; place-items: center; font: 700 32px/36px var(--font-learn);
+}
+.olo-slot-der { color: var(--der); background: var(--der-soft); border: 0; }
+.olo-slot-die { color: var(--die); background: var(--die-soft); border: 0; }
+.olo-slot-das { color: var(--das); background: var(--das-soft); border: 0; }
+.olo-word-noun { font: 700 44px/50px var(--font-learn); color: var(--ink); }
+.olo-word-pic { font-size: 40px; line-height: 1; margin-left: auto; }
+.olo-word-meaning { font: 500 15px/20px var(--font-body); color: var(--ink-muted); }
+.olo-word-meaning b { color: var(--ink); font-weight: 600; }
+
+/* ---------- ReplyChip ---------- */
+.olo-chip {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: 48px;
+  padding: 0 var(--space-3) 0 var(--space-4); border: 0; border-radius: var(--radius-pill);
+  background: var(--lilac); color: var(--lilac-ink); font: 600 16px/20px var(--font-body); cursor: pointer;
+  text-align: left;
+}
+.olo-chip-chev { opacity: .7; }
+.olo-chip:active { transform: scale(.97); }
+
+/* ---------- HomeworkPhoto ---------- */
+.olo-photo {
+  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3);
+  background: var(--surface-raised); border-radius: var(--radius-lg); box-shadow: var(--shadow-card);
+}
+.olo-photo-thumb { width: 64px; height: 80px; border-radius: var(--radius-sm); overflow: hidden; flex: none; position: relative; transform: rotate(-3deg); }
+.olo-photo-img { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--surface-sunken); }
+.olo-photo-status { display: flex; align-items: center; gap: var(--space-2); font: 500 16px/22px var(--font-body); color: var(--ink); }
+.olo-photo-looking .olo-photo-status, .olo-photo-sending .olo-photo-status { color: var(--lilac-ink); }
+.olo-photo-ready .olo-photo-status { color: var(--praise-ink); }
+.olo-photo-blurry { background: var(--sun); }
+.olo-photo-blurry .olo-photo-status { color: var(--sun-ink); }
+.olo-photo-blurry .olo-photo-img { filter: blur(2px); }
+.olo-photo-looking .olo-photo-thumb::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 30%;
+  background: linear-gradient(transparent, var(--glow-lilac), transparent); opacity: .8;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .olo-photo-looking .olo-photo-thumb::after { animation: olo-scan 1.6s ease-in-out infinite alternate; }
+}
+@keyframes olo-scan { from { top: -10%; } to { top: 80%; } }
+.olo-photo-compact { padding: 4px; border-radius: var(--radius-sm); }
+.olo-photo-compact .olo-photo-thumb { width: 36px; height: 44px; border-radius: 8px; }
+
+/* ---------- Progress ---------- */
+.olo-progress { display: inline-flex; gap: var(--space-2); align-items: center; }
+.olo-dot {
+  width: 22px; height: 22px; border-radius: var(--radius-pill); background: var(--surface-sunken);
+  display: grid; place-items: center; color: var(--on-violet); transition: width .3s ease;
+}
+.olo-dot.is-now { width: 40px; background: var(--lilac); box-shadow: inset 0 0 0 2px var(--violet); }
+.olo-dot.is-done { background: var(--star); color: var(--surface-raised); }
+.olo-dot.is-done svg { fill: currentColor; }
+
+/* ---------- OloLine ---------- */
+.olo-line {
+  display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md); background: var(--glass); border: 1px solid var(--glass-line);
+  box-shadow: var(--shadow-glass); backdrop-filter: blur(var(--blur-glass)); -webkit-backdrop-filter: blur(var(--blur-glass));
+}
+.olo-line p { margin: 0; font: 500 22px/30px var(--font-body); color: var(--ink); text-wrap: pretty; }
+.olo-line-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; flex: none; margin-top: -1px; }
+.olo-line-hint { background: var(--sun); border-color: transparent; }
+.olo-line-hint .olo-line-icon { color: var(--sun-ink); }
+.olo-line-praise { background: var(--praise); border-color: transparent; }
+.olo-line-praise .olo-line-icon { color: var(--praise-ink); }
+.olo-line-praise .olo-line-icon svg { fill: currentColor; }
+
+/* ---------- Composer ---------- */
+.olo-composer {
+  position: relative; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2);
+  border-radius: var(--radius-lg); background: var(--glass); border: 1px solid var(--glass-line);
+  box-shadow: var(--shadow-glass); backdrop-filter: blur(var(--blur-glass)); -webkit-backdrop-filter: blur(var(--blur-glass));
+}
+.olo-composer-glow { display: none; }
+.olo-composer { transition: box-shadow .3s ease; }
+.olo-composer.is-listening {
+  box-shadow: -22px 4px 30px var(--glow-peach), 22px 4px 30px var(--glow-sky), 0 14px 34px var(--glow-pink), 0 -6px 26px var(--glow-lilac);
+}
+.olo-composer-side {
+  width: var(--tap-md); height: var(--tap-md); border: 0; border-radius: 50%; flex: none; cursor: pointer;
+  display: grid; place-items: center; background: var(--surface-raised); color: var(--ink); box-shadow: var(--shadow-card);
+}
+.olo-composer-field {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); height: var(--tap-md);
+  padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink-muted);
+}
+.olo-composer-field input {
+  flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: 400 16px/20px var(--font-body); outline: none;
+}
+.olo-composer-field input::placeholder { color: var(--ink-muted); }
+.olo-composer-mic {
+  width: var(--tap-lg); height: var(--tap-lg); border: 0; border-radius: 50%; flex: none; cursor: pointer;
+  display: grid; place-items: center; background: var(--ink); color: var(--on-ink);
+}
+.olo-composer.is-listening .olo-composer-mic { background: var(--violet); color: var(--on-violet); box-shadow: var(--shadow-lift); }
+
+/* ---------- TopBar ---------- */
+.olo-topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-2); min-height: var(--tap-sm); }
+.olo-topbar-side { display: flex; align-items: center; }
+.olo-topbar-end { justify-content: flex-end; }
+.olo-topbar-center { display: flex; justify-content: center; }
+.olo-wordmark { font: 700 24px/28px var(--font-display); letter-spacing: -0.02em; color: var(--ink); }
+
+/* ---------- Screens ---------- */
+.olo-screen { min-height: 100dvh; color: var(--ink); font-family: var(--font-body); }
+.olo-screen > .olo-aura { min-height: 100dvh; }
+.olo-screen-inner {
+  min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column;
+  max-width: 480px; margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) var(--space-4) max(var(--space-6), env(safe-area-inset-bottom));
+}
+.olo-screen h1 { margin: 0; font: 700 40px/42px var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+.olo-screen h2 { margin: 0; font: 700 28px/32px var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+.olo-screen p.olo-lead { margin: 0; font: 400 18px/26px var(--font-body); color: var(--ink-muted); text-wrap: pretty; }
+.olo-center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-4); }
+.olo-grow { flex: 1; min-height: 0; }
+.olo-actions { display: flex; flex-direction: column; gap: var(--space-4); }
+.olo-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.olo-article-note { white-space: nowrap; }
+.olo-line p { text-align: left; }
+.olo-start-hero { justify-content: center; }
+.olo-start-lead { max-width: 300px; }
+.olo-btn:disabled { opacity: .6; cursor: default; }

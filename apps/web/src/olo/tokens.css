@@ -1,0 +1,169 @@
+/* Olo design tokens — generated from the Olo design system (tokens.json).
+ * Day is the default theme; set data-theme="dark" on <html> for Evening.
+ * Design system: https://claude.ai/artifact/Q7HaFHgTUCQzTJeNRejtXy */
+
+:root,
+[data-theme="light"] {
+  /* Color */
+  --surface: #f8f7fc;
+  --surface-warm: #fff8f1;
+  --surface-raised: #ffffff;
+  --surface-sunken: #eeedf5;
+  --glass: rgba(255,255,255,0.66);
+  --glass-line: rgba(255,255,255,0.92);
+  --line: #e3e2ee;
+  --ink: #222228;
+  --ink-muted: #5f5e6c;
+  --on-ink: #ffffff;
+  --violet: #5b5bf0;
+  --violet-edge: #4141c4;
+  --on-violet: #ffffff;
+  --lilac: #e8e7fc;
+  --lilac-ink: #4646c8;
+  --sun: #fff1d9;
+  --sun-ink: #83460a;
+  --praise: #e0f6ea;
+  --praise-ink: #0d6641;
+  --star: #c77f00;
+  --glow-peach: #ffcba3;
+  --glow-lilac: #c8c1f6;
+  --glow-pink: #f4c8e4;
+  --glow-sky: #c4e4ff;
+  --der: #1d6fd8;
+  --der-soft: #e3eeff;
+  --die: #d93a4a;
+  --die-soft: #ffe7ea;
+  --das: #16824a;
+  --das-soft: #ddf5e8;
+  --on-article: #ffffff;
+  --focus: #5b5bf0;
+  /* Shadow */
+  --shadow-card: 0 1px 2px rgba(34,34,40,0.05), 0 10px 28px rgba(76,70,170,0.09);
+  --shadow-glass: 0 8px 30px rgba(60,56,120,0.10);
+  --shadow-violet-edge: 0 4px 0 #4141c4;
+  --shadow-lift: 0 12px 30px rgba(91,91,240,0.30);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  /* Color */
+  --surface: #14131d;
+  --surface-warm: #1c1822;
+  --surface-raised: #211e2f;
+  --surface-sunken: #2a2739;
+  --glass: rgba(38,34,56,0.62);
+  --glass-line: rgba(255,255,255,0.09);
+  --line: #363248;
+  --ink: #f3f1fa;
+  --ink-muted: #aba8be;
+  --on-ink: #14131d;
+  --violet: #8f8dff;
+  --violet-edge: #6a67e0;
+  --on-violet: #12112a;
+  --lilac: #2f2b58;
+  --lilac-ink: #cbc9ff;
+  --sun: #3a2c1a;
+  --sun-ink: #ffd59e;
+  --praise: #173828;
+  --praise-ink: #86e2b6;
+  --star: #ffc457;
+  --glow-peach: #a85a33;
+  --glow-lilac: #4b3fa6;
+  --glow-pink: #74365f;
+  --glow-sky: #2b5687;
+  --der: #6fa6ff;
+  --der-soft: #1b2b4b;
+  --die: #ff8088;
+  --die-soft: #4a1f27;
+  --das: #52d08c;
+  --das-soft: #163a27;
+  --on-article: #101018;
+  --focus: #b9b7ff;
+  /* Shadow */
+  --shadow-card: 0 1px 2px rgba(0,0,0,0.4), 0 10px 28px rgba(0,0,0,0.36);
+  --shadow-glass: 0 8px 30px rgba(0,0,0,0.4);
+  --shadow-violet-edge: 0 4px 0 #6a67e0;
+  --shadow-lift: 0 12px 30px rgba(143,141,255,0.25);
+}
+
+:root {
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  /* Radius */
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+  /* Size */
+  --tap-sm: 44px;
+  --tap-md: 56px;
+  --tap-lg: 64px;
+  --article-h: 104px;
+  --screen-w: 390px;
+  /* Blur */
+  --blur-glass: 22px;
+  --blur-aura: 56px;
+  --blur-halo: 28px;
+  /* Fonts */
+  --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-body: Lexend, "Avenir Next", system-ui, sans-serif;
+  --font-learn: Andika, "Comic Neue", system-ui, sans-serif;
+}
+
+.olo-text-display {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 42px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.olo-text-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.olo-text-headline {
+  font-family: var(--font-body);
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 500;
+}
+.olo-text-body {
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 400;
+}
+.olo-text-label {
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.olo-text-caption {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.olo-text-word {
+  font-family: var(--font-learn);
+  font-size: 44px;
+  line-height: 50px;
+  font-weight: 700;
+}
+.olo-text-article {
+  font-family: var(--font-learn);
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 700;
+}
