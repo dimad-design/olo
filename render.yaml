@@ -58,3 +58,5 @@ services:
         value: openai/gpt-4.1-mini
       - key: TTS_MODEL
         value: cartesia/sonic-3
+      - key: RECORD_SESSIONS
+        value: 'true'

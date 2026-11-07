@@ -17,6 +17,9 @@ dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), 
 const STT_MODEL = process.env.STT_MODEL ?? 'deepgram/nova-3:en';
 const LLM_MODEL = process.env.LLM_MODEL ?? 'openai/gpt-4.1-mini';
 const TTS_MODEL = process.env.TTS_MODEL ?? 'cartesia/sonic-3';
+// Uploads session audio and transcripts to LiveKit Cloud. Set to "false" before real children
+// use the app (design doc, Non-Goals).
+const RECORD_SESSIONS = process.env.RECORD_SESSIONS !== 'false';
 
 type ProcessData = { vad: VAD };
 
@@ -41,8 +44,7 @@ export default defineAgent<ProcessData>({
     // TODO(photo): register a byte stream handler for IMAGE_BYTE_STREAM_TOPIC, base64 the
     // bytes and append llm.createImageContent(...) to the agent chat context (design doc 6.3).
 
-    // Children's voices and transcripts must not leave the session (design doc, Non-Goals).
-    await session.start({ agent: new Tutor(), room: ctx.room, record: false });
+    await session.start({ agent: new Tutor(), room: ctx.room, record: RECORD_SESSIONS });
     await ctx.connect();
 
     session.generateReply({ instructions: GREETING_INSTRUCTIONS });
