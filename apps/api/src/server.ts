@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express from 'express';
-import { AccessToken } from 'livekit-server-sdk';
-import type { TokenResponse } from '@tutor/shared';
+import { AccessToken, RoomConfiguration } from 'livekit-server-sdk';
+import { REJOIN_GRACE_SECONDS, type TokenResponse } from '@tutor/shared';
 
 dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), quiet: true });
 
@@ -37,6 +37,8 @@ app.post('/api/token', async (_req, res) => {
     canPublishData: true,
     canSubscribe: true,
   });
+  // Keep the room open while the child reloads, even if the server doesn't count the agent.
+  token.roomConfig = new RoomConfiguration({ departureTimeout: REJOIN_GRACE_SECONDS });
 
   const body: TokenResponse = {
     serverUrl: LIVEKIT_URL,

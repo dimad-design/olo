@@ -12,8 +12,16 @@ import * as elevenlabs from '@livekit/agents-plugin-elevenlabs';
 import * as google from '@livekit/agents-plugin-google';
 import * as silero from '@livekit/agents-plugin-silero';
 import { ThinkingLevel } from '@google/genai';
+import { ParticipantKind, type RemoteParticipant, RoomEvent } from '@livekit/rtc-node';
 import dotenv from 'dotenv';
-import { GREETING_INSTRUCTIONS, TUTOR_INSTRUCTIONS } from '@tutor/shared';
+import {
+  END_SESSION_RPC,
+  GREETING_INSTRUCTIONS,
+  REJOIN_GRACE_SECONDS,
+  RESUME_SESSION_RPC,
+  TUTOR_INSTRUCTIONS,
+  WELCOME_BACK_INSTRUCTIONS,
+} from '@tutor/shared';
 
 dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), quiet: true });
 
@@ -69,8 +77,63 @@ export default defineAgent<ProcessData>({
     // TODO(photo): register a byte stream handler for IMAGE_BYTE_STREAM_TOPIC, base64 the
     // bytes and append llm.createImageContent(...) to the agent chat context (design doc 6.3).
 
-    await session.start({ agent: new Tutor(), room: ctx.room, record: RECORD_SESSIONS });
+    await session.start({
+      agent: new Tutor(),
+      room: ctx.room,
+      record: RECORD_SESSIONS,
+      // A page reload disconnects with CLIENT_INITIATED; keep the conversation for a rejoin.
+      inputOptions: { closeOnDisconnect: false },
+    });
     await ctx.connect();
+
+    let rejoinTimer: NodeJS.Timeout | undefined;
+    let ending = false;
+
+    const endSession = async (reason: string) => {
+      if (ending) return;
+      ending = true;
+      clearTimeout(rejoinTimer);
+      // Deleting the room disconnects any page still connected with ROOM_DELETED,
+      // which tells it to drop its saved session.
+      await ctx.deleteRoom().catch(() => {});
+      ctx.shutdown(reason);
+    };
+
+    const isChild = (participant: RemoteParticipant) =>
+      participant.kind === ParticipantKind.STANDARD;
+
+    ctx.room.on(RoomEvent.ParticipantDisconnected, (participant) => {
+      if (!isChild(participant)) return;
+      // Throws if nothing interruptible is playing; there is nothing to stop then.
+      try {
+        session.interrupt().await.catch(() => {});
+      } catch {}
+      clearTimeout(rejoinTimer);
+      rejoinTimer = setTimeout(() => {
+        // With an unclean reload the old connection's disconnect can arrive after the new
+        // connection joined, so check who is in the room instead of trusting event order.
+        if (ctx.room.remoteParticipants.has(participant.identity)) return;
+        void endSession('child did not return');
+      }, REJOIN_GRACE_SECONDS * 1000);
+    });
+
+    ctx.room.on(RoomEvent.ParticipantConnected, (participant) => {
+      if (isChild(participant)) clearTimeout(rejoinTimer);
+    });
+
+    const localParticipant = ctx.room.localParticipant!;
+    localParticipant.registerRpcMethod(END_SESSION_RPC, async () => {
+      // Reply first; deleting the room right away would fail the caller's RPC.
+      setTimeout(() => void endSession('child left'), 100);
+      return 'ok';
+    });
+    localParticipant.registerRpcMethod(RESUME_SESSION_RPC, async () => {
+      clearTimeout(rejoinTimer);
+      session.generateReply({ instructions: WELCOME_BACK_INSTRUCTIONS });
+      return 'ok';
+    });
+
+    ctx.addShutdownCallback(async () => clearTimeout(rejoinTimer));
 
     session.generateReply({ instructions: GREETING_INSTRUCTIONS });
   },

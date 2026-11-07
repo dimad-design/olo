@@ -2,7 +2,11 @@
 // Plain JS because Vercel compiles .ts functions with the project's TypeScript, and
 // TypeScript 7 no longer exposes the compiler API it relies on.
 import { randomUUID } from 'node:crypto';
-import { AccessToken } from 'livekit-server-sdk';
+import { AccessToken, RoomConfiguration } from 'livekit-server-sdk';
+
+// Keep in sync with @tutor/shared; this file must not import runtime values from that
+// TypeScript-only package.
+const REJOIN_GRACE_SECONDS = 60;
 
 /** @returns {Promise<Response>} */
 export async function POST() {
@@ -25,6 +29,8 @@ export async function POST() {
     canPublishData: true,
     canSubscribe: true,
   });
+  // Keep the room open while the child reloads, even if the server doesn't count the agent.
+  token.roomConfig = new RoomConfiguration({ departureTimeout: REJOIN_GRACE_SECONDS });
 
   /** @type {import('@tutor/shared').TokenResponse} */
   const body = {

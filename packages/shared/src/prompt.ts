@@ -40,3 +40,6 @@ Ending:
 
 export const GREETING_INSTRUCTIONS =
   'Greet the child warmly in English in one short sentence, and ask them to show you their homework by taking a photo.';
+
+export const WELCOME_BACK_INSTRUCTIONS =
+  'The child just came back after the page reloaded. In one short sentence, welcome them back and continue exactly where you left off.';
