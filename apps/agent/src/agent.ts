@@ -52,7 +52,13 @@ export default defineAgent<ProcessData>({
   entry: async (ctx: JobContext<ProcessData>) => {
     const session = new voice.AgentSession({
       vad: ctx.proc.userData.vad,
-      stt: new elevenlabs.STT({ model: 'scribe_v2_realtime', languageCode: 'en' }),
+      stt: new elevenlabs.STT({
+        model: 'scribe_v2_realtime',
+        languageCode: 'en',
+        // Without serverVad the plugin uses manual commits, which the framework never triggers:
+        // transcripts would only finalize when the session closes and the agent would never reply.
+        serverVad: { vadSilenceThresholdSecs: 0.8 },
+      }),
       llm: new google.LLM({
         model: GEMINI_MODEL,
         thinkingConfig: { thinkingLevel: GEMINI_THINKING_LEVEL },
