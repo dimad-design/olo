@@ -101,7 +101,7 @@ export function App() {
 function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
   const room = useRoomContext();
   const connectionState = useConnectionState();
-  const { state: agentState, agent, agentTranscriptions } = useVoiceAssistant();
+  const { state: agentState, agent } = useVoiceAssistant();
   const { isMicrophoneEnabled } = useLocalParticipant();
   // A reload resets the browser's user activation, so audio stays blocked until a tap.
   // Ask for that tap before the agent says welcome back, otherwise it plays into a muted page.
@@ -165,7 +165,6 @@ function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
     <SessionScreen
       turn={turn}
       calling={!metOlo}
-      line={agentTranscriptions.at(-1)?.text}
       micOn={isMicrophoneEnabled}
       onMic={toggleMic}
       photo={photo}

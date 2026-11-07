@@ -10,8 +10,6 @@ export interface SessionScreenProps {
   turn: Turn;
   /** Olo has not joined yet: the first call, as opposed to a dropped connection. */
   calling?: boolean;
-  /** The last thing Olo said. Only this line is shown, never a history. */
-  line?: string;
   /** The child's microphone is on. */
   micOn?: boolean;
   onMic?: () => void;
@@ -29,11 +27,10 @@ export interface SessionScreenProps {
   onContinue?: () => void;
 }
 
-/** A voice lesson: Olo on a focus aura, the turn, Olo's last line, the photo button and the mic. */
+/** A voice lesson: Olo on a focus aura, whose turn it is, the photo button and the mic. */
 export function SessionScreen({
   turn,
   calling = false,
-  line,
   micOn = true,
   onMic,
   photo,
@@ -62,11 +59,8 @@ export function SessionScreen({
           <div className="olo-grow olo-center olo-session-stage">
             <Mascot mood={awaitingContinue ? 'idle' : turn} size={140} />
             {!awaitingContinue && <TurnStatus turn={turn} text={status} />}
-            {awaitingContinue ? (
-              <OloLine>You're back! Tap the button and we'll keep going.</OloLine>
-            ) : (
-              line && <OloLine>{line}</OloLine>
-            )}
+            {/* No transcript of Olo's speech: the child listens instead of reading (child UI guidelines). */}
+            {awaitingContinue && <OloLine>You're back! Tap the button and we'll keep going.</OloLine>}
           </div>
           {awaitingContinue ? (
             <div className="olo-actions">
