@@ -191,7 +191,7 @@ packages/shared/               промпт, exercises.json, типы
 | Шаг | Провайдер и модель | Настройка |
 |---|---|---|
 | STT | ElevenLabs Scribe v2 realtime (`scribe_v2_realtime`, язык `en`), потоковое распознавание | ключ `ELEVEN_API_KEY` |
-| LLM | Gemini, по умолчанию `gemini-2.5-flash` | ключ `GOOGLE_API_KEY`, модель — `GEMINI_MODEL` |
+| LLM | Gemini `gemini-3.5-flash` с минимальным «размышлением» (`thinkingLevel: MINIMAL`): первое слово ~1,3 с. `gemini-2.5-flash` недоступна новым пользователям API, `gemini-3.8-flash` в замере отвечала 37–62 с или 503 (перегружена) | ключ `GOOGLE_API_KEY`, модель — `GEMINI_MODEL`, уровень — `GEMINI_THINKING_LEVEL` |
 | TTS | ElevenLabs Flash v2.5 (`eleven_flash_v2_5`), минимальная задержка | голос — `ELEVEN_VOICE_ID` (пусто = голос плагина по умолчанию) |
 | VAD | Silero, локально в агенте | — |
 
@@ -245,7 +245,7 @@ packages/shared/               промпт, exercises.json, типы
 | Переменная | Кто использует | Назначение |
 |---|---|---|
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Token API (локально и Vercel), агент локально | Проект LiveKit Cloud; в облаке агенту их подставляет LiveKit |
-| `GOOGLE_API_KEY`, `GEMINI_MODEL` | агент | Gemini |
+| `GOOGLE_API_KEY`, `GEMINI_MODEL`, `GEMINI_THINKING_LEVEL` | агент | Gemini; ключ создавать в Google AI Studio (в проекте Cloud без организации Gemini API к ключу не добавить) |
 | `ELEVEN_API_KEY`, `ELEVEN_VOICE_ID` | агент | ElevenLabs STT и TTS |
 | `RECORD_SESSIONS` | агент | Запись аудио и транскриптов в LiveKit Cloud; сейчас `true` для отладки, **выключить до реальных детей** |
 | `AGENT_IDLE_PROCESSES` | агент | Число запасных процессов (по умолчанию 1) |

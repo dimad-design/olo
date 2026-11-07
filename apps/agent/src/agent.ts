@@ -11,6 +11,7 @@ import {
 import * as elevenlabs from '@livekit/agents-plugin-elevenlabs';
 import * as google from '@livekit/agents-plugin-google';
 import * as silero from '@livekit/agents-plugin-silero';
+import { ThinkingLevel } from '@google/genai';
 import dotenv from 'dotenv';
 import { GREETING_INSTRUCTIONS, TUTOR_INSTRUCTIONS } from '@tutor/shared';
 
@@ -26,7 +27,11 @@ if (missingKeys.length > 0) {
   process.exit(1);
 }
 
-const GEMINI_MODEL = env.GEMINI_MODEL ?? 'gemini-2.5-flash';
+const GEMINI_MODEL = env.GEMINI_MODEL ?? 'gemini-3.5-flash';
+// Thinking delays the first spoken word by seconds; supported levels vary per model
+// (gemini-3.8-flash rejects MINIMAL).
+const GEMINI_THINKING_LEVEL =
+  ThinkingLevel[(env.GEMINI_THINKING_LEVEL ?? 'MINIMAL').toUpperCase() as keyof typeof ThinkingLevel];
 const ELEVEN_VOICE_ID = env.ELEVEN_VOICE_ID || undefined;
 // Uploads session audio and transcripts to LiveKit Cloud. Set to "false" before real children
 // use the app (design doc, Non-Goals).
@@ -48,7 +53,10 @@ export default defineAgent<ProcessData>({
     const session = new voice.AgentSession({
       vad: ctx.proc.userData.vad,
       stt: new elevenlabs.STT({ model: 'scribe_v2_realtime', languageCode: 'en' }),
-      llm: new google.LLM({ model: GEMINI_MODEL }),
+      llm: new google.LLM({
+        model: GEMINI_MODEL,
+        thinkingConfig: { thinkingLevel: GEMINI_THINKING_LEVEL },
+      }),
       tts: new elevenlabs.TTS({ model: 'eleven_flash_v2_5', voiceId: ELEVEN_VOICE_ID }),
     });
 
