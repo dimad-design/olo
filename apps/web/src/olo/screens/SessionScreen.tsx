@@ -1,7 +1,7 @@
 import { Aura } from '../components/Aura.tsx';
 import { Button } from '../components/Button.tsx';
 import { Composer, TopBar } from '../components/Controls.tsx';
-import { OloLine } from '../components/Lesson.tsx';
+import { HomeworkPhoto, OloLine } from '../components/Lesson.tsx';
 import { Mascot } from '../components/Mascot.tsx';
 import { TurnStatus, type Turn } from '../components/TurnStatus.tsx';
 
@@ -15,8 +15,10 @@ export interface SessionScreenProps {
   /** The child's microphone is on. */
   micOn?: boolean;
   onMic?: () => void;
-  /** Typed fallback for when speech is not recognised. */
-  onSend?: (text: string) => void;
+  /** Object URL of the last homework photo, shown as a thumbnail in the top bar. */
+  photo?: string;
+  /** Called with the photo the child took or picked. */
+  onPhoto?: (photo: File) => void;
   onBye: () => void;
   leaving?: boolean;
   /**
@@ -27,14 +29,15 @@ export interface SessionScreenProps {
   onContinue?: () => void;
 }
 
-/** A voice lesson: Olo on a focus aura, the turn, Olo's last line and the composer. */
+/** A voice lesson: Olo on a focus aura, the turn, Olo's last line, the photo button and the mic. */
 export function SessionScreen({
   turn,
   calling = false,
   line,
   micOn = true,
   onMic,
-  onSend,
+  photo,
+  onPhoto,
   onBye,
   leaving = false,
   awaitingContinue = false,
@@ -51,7 +54,11 @@ export function SessionScreen({
     <main className="olo-screen">
       <Aura tone="focus">
         <div className="olo-screen-inner olo-session">
-          <TopBar onBye={onBye} byeDisabled={leaving} />
+          <TopBar
+            left={photo && <HomeworkPhoto src={photo} compact />}
+            onBye={onBye}
+            byeDisabled={leaving}
+          />
           <div className="olo-grow olo-center olo-session-stage">
             <Mascot mood={awaitingContinue ? 'idle' : turn} size={140} />
             {!awaitingContinue && <TurnStatus turn={turn} text={status} />}
@@ -68,7 +75,13 @@ export function SessionScreen({
               </Button>
             </div>
           ) : (
-            <Composer listening={listening} micOn={micOn} onMic={onMic} onSend={onSend} />
+            <Composer
+              listening={listening}
+              micOn={micOn}
+              onMic={onMic}
+              photoLabel={photo ? 'New photo' : 'Show homework'}
+              onPhoto={onPhoto}
+            />
           )}
         </div>
       </Aura>

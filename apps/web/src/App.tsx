@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   LiveKitRoom,
   RoomAudioRenderer,
@@ -10,7 +10,12 @@ import {
   type AgentState,
 } from '@livekit/components-react';
 import { ConnectionState, DisconnectReason } from 'livekit-client';
-import { END_SESSION_RPC, RESUME_SESSION_RPC, type TokenResponse } from '@tutor/shared';
+import {
+  END_SESSION_RPC,
+  IMAGE_BYTE_STREAM_TOPIC,
+  RESUME_SESSION_RPC,
+  type TokenResponse,
+} from '@tutor/shared';
 import { SessionScreen, StartScreen, type Turn } from './olo/index.ts';
 
 // sessionStorage survives a reload and is cleared when the tab closes.
@@ -102,6 +107,11 @@ function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
   // Ask for that tap before the agent says welcome back, otherwise it plays into a muted page.
   const [awaitingContinue, setAwaitingContinue] = useState(resumed);
   const [leaving, setLeaving] = useState(false);
+  const [photo, setPhoto] = useState<string>();
+  // Free the previous thumbnail when a new photo replaces it, and the last one on unmount.
+  useEffect(() => () => {
+    if (photo) URL.revokeObjectURL(photo);
+  }, [photo]);
 
   const turn = toTurn(connectionState, agentState);
   // Until Olo has joined once, a missing connection is the first call, not a dropped one.
@@ -141,11 +151,14 @@ function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
     });
   }
 
-  function send(text: string) {
-    // The agent's room input reads typed text from this topic as a user turn.
-    room.localParticipant.sendText(text, { topic: CHAT_TOPIC }).catch((e) => {
-      console.error('Could not send text to Olo', e);
-    });
+  async function sendPhoto(file: File) {
+    setPhoto(URL.createObjectURL(file));
+    try {
+      const small = await shrinkPhoto(file);
+      await room.localParticipant.sendFile(small, { topic: IMAGE_BYTE_STREAM_TOPIC });
+    } catch (e) {
+      console.error('Could not send the photo to Olo', e);
+    }
   }
 
   return (
@@ -155,7 +168,8 @@ function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
       line={agentTranscriptions.at(-1)?.text}
       micOn={isMicrophoneEnabled}
       onMic={toggleMic}
-      onSend={send}
+      photo={photo}
+      onPhoto={sendPhoto}
       onBye={leave}
       leaving={leaving}
       awaitingContinue={awaitingContinue}
@@ -164,8 +178,22 @@ function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
   );
 }
 
-// The topic @livekit/agents listens on for typed user input.
-const CHAT_TOPIC = 'lk.chat';
+// Long side of the photo sent to the agent: enough to read homework, small enough to send fast.
+const PHOTO_MAX_SIDE = 1280;
+
+/** Scales a phone photo down to PHOTO_MAX_SIDE and re-encodes it as JPEG. */
+async function shrinkPhoto(file: File): Promise<File> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+  if (!blob) throw new Error('Could not encode the photo');
+  return new File([blob], 'homework.jpg', { type: 'image/jpeg' });
+}
 
 function toTurn(connection: ConnectionState, agent: AgentState): Turn {
   if (connection !== ConnectionState.Connected) return 'reconnecting';

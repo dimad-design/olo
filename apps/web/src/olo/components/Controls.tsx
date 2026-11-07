@@ -1,4 +1,4 @@
-import { useState, type ButtonHTMLAttributes, type FormEvent, type ReactNode } from 'react';
+import { useRef, type ButtonHTMLAttributes, type ChangeEvent, type ReactNode } from 'react';
 import { Button } from './Button.tsx';
 import { Icon, type IconName } from './Icon.tsx';
 import { cx } from './cx.ts';
@@ -24,62 +24,47 @@ export interface ComposerProps {
   listening?: boolean;
   /** The child's microphone is on; off shows the mic button as muted. */
   micOn?: boolean;
-  placeholder?: string;
-  /** Shows the camera button. */
-  onPhoto?: () => void;
+  /** Label of the photo button. */
+  photoLabel?: string;
+  /** Called with the photo the child took or picked. */
+  onPhoto?: (photo: File) => void;
   onMic?: () => void;
-  /** Typed fallback for when speech is not recognised. */
-  onSend?: (text: string) => void;
 }
 
-/** Glass bar at the bottom of a lesson: camera, typed fallback, mic. */
+/** Glass bar at the bottom of a lesson: the homework photo as the main action, and the mic. */
 export function Composer({
   listening = false,
   micOn = true,
-  placeholder = 'Type instead',
+  photoLabel = 'Show homework',
   onPhoto,
   onMic,
-  onSend,
 }: ComposerProps) {
-  const [text, setText] = useState('');
+  const picker = useRef<HTMLInputElement>(null);
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    const value = text.trim();
-    if (!value) return;
-    onSend?.(value);
-    setText('');
+  function picked(e: ChangeEvent<HTMLInputElement>) {
+    const photo = e.target.files?.[0];
+    // Reset so picking the same photo again still fires a change.
+    e.target.value = '';
+    if (photo) onPhoto?.(photo);
   }
 
   return (
-    <form className={cx('olo-composer', listening && 'is-listening', !micOn && 'is-muted')} onSubmit={submit}>
-      {onPhoto && (
-        <button type="button" className="olo-composer-side" aria-label="Show homework" onClick={onPhoto}>
-          <Icon name="camera" />
-        </button>
-      )}
-      <label className="olo-composer-field">
-        <Icon name="keyboard" size={20} />
-        <input
-          id="olo-composer-text"
-          type="text"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={placeholder}
-          aria-label="Type to Olo"
-          enterKeyHint="send"
-        />
-      </label>
+    <div className={cx('olo-composer', listening && 'is-listening', !micOn && 'is-muted')}>
+      {/* No `capture`: phones then offer both the camera and the photo library. */}
+      <input ref={picker} type="file" accept="image/*" hidden onChange={picked} />
+      <Button icon="camera" className="olo-composer-photo" onClick={() => picker.current?.click()} disabled={!onPhoto}>
+        {photoLabel}
+      </Button>
       <button
         type="button"
         className="olo-composer-mic"
         aria-label={micOn ? 'Turn the mic off' : 'Turn the mic on'}
-        aria-pressed={micOn}
+        aria-pressed={!micOn}
         onClick={onMic}
       >
-        <Icon name="mic" />
+        <Icon name={micOn ? 'mic' : 'micOff'} />
       </button>
-    </form>
+    </div>
   );
 }
 
