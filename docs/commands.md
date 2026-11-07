@@ -1,0 +1,108 @@
+# Everyday commands
+
+All commands run from the repo root unless noted. Architecture and decisions live in [design_doc_ai_tutor.md](design_doc_ai_tutor.md).
+
+| Where | What runs there |
+|---|---|
+| Your laptop | `pnpm dev`: web (Vite, :5173), token API (Express, :3001), agent |
+| LiveKit Cloud | The agent (`CA_Z3pyiqX7wBMh`, region `eu-central`), managed with `lk` |
+| Vercel | Web app + `POST /api/token`, redeployed on every push to `main` |
+
+## First-time setup
+
+```bash
+brew install livekit-cli           # lk CLI (already installed on this machine)
+lk cloud auth                      # sign in, choose the founders-hackathon project
+pnpm install
+cp .env.example .env               # then fill in the keys
+```
+
+`.env` needs `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `GOOGLE_API_KEY` (create it in [Google AI Studio](https://aistudio.google.com/apikey)) and `ELEVEN_API_KEY`.
+
+## Local development
+
+| Task | Command |
+|---|---|
+| Run everything (web, API, agent) | `pnpm dev` |
+| Run only one app | `pnpm dev:web`, `pnpm dev:api`, `pnpm dev:agent` |
+| Talk to the **cloud** agent from local UI | `pnpm dev:web` and `pnpm dev:api` in two terminals (no local agent) |
+| Typecheck all packages | `pnpm typecheck` |
+| Build the web app | `pnpm --filter @tutor/web build` |
+| Add a dependency to one app | `pnpm --filter @tutor/agent add <pkg>` (or `@tutor/web`, `@tutor/api`, `@tutor/shared`) |
+
+Open `http://localhost:5173` in the laptop browser and press Start. A phone needs HTTPS, so test phones against the Vercel URL.
+
+The agent does **not** reload on file changes: restart `pnpm dev` (or `pnpm dev:agent`) after editing `apps/agent` or `packages/shared`.
+
+**Run only one agent at a time.** If the local agent and the LiveKit Cloud agent are both running, LiveKit splits sessions between them.
+
+## Agent on LiveKit Cloud
+
+| Task | Command |
+|---|---|
+| Deploy a new version | `lk agent deploy` |
+| Status (running, CPU, memory) | `lk agent status` |
+| Live logs | `lk agent logs` |
+| Build logs (when a deploy fails) | `lk agent logs --log-type build` |
+| Restart | `lk agent restart` |
+| List versions | `lk agent versions` |
+| List secret names | `lk agent secrets` |
+| Update secrets from `.env` | `lk agent update-secrets --secrets-file .env` (restarts the agent) |
+| Update one secret | `lk agent update-secrets --secrets "GEMINI_MODEL=gemini-3.5-flash"` |
+
+Notes:
+- `lk agent deploy` uploads your **working directory**, including uncommitted changes. Commit first so the deployed version matches git.
+- The build runs on LiveKit's servers from the root `Dockerfile` and takes about 2–4 minutes. `.env` is never uploaded with the code; secrets are separate.
+- LiveKit injects `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` itself; `update-secrets` skips them.
+- Rollback (`lk agent rollback --version <v>`) needs a paid plan. On the free plan, check out the old commit and `lk agent deploy` instead.
+- The free plan has cold starts: open the app once a few minutes before a demo.
+
+## Web app on Vercel
+
+| Task | How |
+|---|---|
+| Deploy | `git push` to `main` (automatic) |
+| Change LiveKit keys | Vercel dashboard → project → Settings → Environment Variables, then Deployments → Redeploy |
+| See function logs (token errors) | Vercel dashboard → project → Logs |
+
+Project settings: Root Directory `apps/web`; install and build commands come from `apps/web/vercel.json`.
+
+## Before a demo
+
+```bash
+lk agent status                    # Running, 1/1 replicas
+```
+
+1. Stop any local agent (`pnpm dev` / `pnpm dev:agent`).
+2. Open the Vercel URL on the phone once to warm up the agent.
+3. Keep `lk agent logs` open on the laptop.
+4. Fallback if the cloud agent misbehaves: take it offline, then run `pnpm dev:agent` locally. The Vercel frontend works with either agent. `lk` has no pause command, so either look for a pause/scale option for the agent in the LiveKit Cloud dashboard, or `lk agent delete` and later recreate it with `lk agent create --secrets-file .env` (this writes a new agent ID to `livekit.toml`; commit it).
+
+## Troubleshooting
+
+| Symptom | Where to look | Usual fix |
+|---|---|---|
+| Start button shows an error | Vercel logs | LiveKit env vars missing or wrong in Vercel |
+| Connected, tutor silent | `lk agent logs` (or local terminal) | Gemini/ElevenLabs error: fix the key, `update-secrets` |
+| `Missing GOOGLE_API_KEY and ELEVEN_API_KEY` | agent logs | Add the keys to `.env` / secrets |
+| Gemini `403 SERVICE_DISABLED` / `API_KEY_SERVICE_BLOCKED` | agent logs | Use a key from Google AI Studio |
+| Gemini `404 ... no longer available` or `503 high demand` | agent logs | Change `GEMINI_MODEL` (and `GEMINI_THINKING_LEVEL=LOW` if the model rejects `MINIMAL`) |
+| Replies take many seconds | agent logs, timestamps | Keep `GEMINI_THINKING_LEVEL=MINIMAL` with `gemini-3.5-flash` |
+| Tutor reacts to other people talking | — | Use a headset in noisy rooms |
+| `lk agent deploy` build fails | `lk agent logs --log-type build` | Check `pnpm-lock.yaml` is committed and up to date (`pnpm install`) |
+
+Check a Google key directly:
+
+```bash
+set -a; source .env; set +a
+curl -s "https://generativelanguage.googleapis.com/v1beta/models/$GEMINI_MODEL?key=$GOOGLE_API_KEY" | head -5
+```
+
+## Privacy switch
+
+Session recording (audio + transcripts uploaded to LiveKit Cloud) is on for debugging. Before any real child uses the app:
+
+```bash
+# set RECORD_SESSIONS=false in .env, then
+lk agent update-secrets --secrets-file .env
+```
