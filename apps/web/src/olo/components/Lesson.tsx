@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from './Icon.tsx';
 import { cx } from './cx.ts';
 
@@ -118,10 +118,33 @@ export interface HomeworkPhotoProps {
   status?: PhotoStatus;
   /** Thumbnail only, for the lesson top bar. */
   compact?: boolean;
+  /** Large, in the middle of the lesson while Olo scans it: fills its parent's free space. */
+  stage?: boolean;
 }
 
 /** Thumbnail of the homework photo and what Olo is doing with it. */
-export function HomeworkPhoto({ src, status = 'ready', compact = false }: HomeworkPhotoProps) {
+export function HomeworkPhoto({ src, status = 'ready', compact = false, stage = false }: HomeworkPhotoProps) {
+  // Width / height of the photo, so the stage frame hugs it and the scan stays on the paper.
+  const [ratio, setRatio] = useState(3 / 4);
+  if (stage) {
+    return (
+      <div className={cx('olo-photo', 'olo-photo-stage', `olo-photo-${status}`)}>
+        <div className="olo-photo-fit">
+          <div className="olo-photo-thumb" style={{ '--ratio': ratio } as CSSProperties}>
+            <img
+              src={src}
+              alt="Your homework"
+              className="olo-photo-img"
+              onLoad={(e) => {
+                const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                if (w && h) setRatio(w / h);
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
   const s = PHOTO[status];
   return (
     <div className={cx('olo-photo', `olo-photo-${status}`, compact && 'olo-photo-compact')}>

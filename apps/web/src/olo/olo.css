@@ -162,6 +162,18 @@
 @keyframes olo-scan { from { top: -10%; } to { top: 80%; } }
 .olo-photo-compact { padding: 4px; border-radius: var(--radius-sm); }
 .olo-photo-compact .olo-photo-thumb { width: 36px; height: 44px; border-radius: 8px; }
+/* Stage: the photo takes all the free space under Olo, at the photo's own shape. */
+.olo-photo-stage {
+  flex: 1; min-height: 0; align-self: stretch; position: relative;
+  padding: 0; background: none; box-shadow: none;
+}
+/* Absolute, so its size is definite and the container units below resolve. */
+.olo-photo-fit { position: absolute; inset: 0; container-type: size; display: grid; place-items: center; }
+.olo-photo-stage .olo-photo-thumb {
+  /* 70% of the free space, tilted like a sheet lying on the table. */
+  width: min(70cqw, 70cqh * var(--ratio)); height: auto; aspect-ratio: var(--ratio);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-card); background: var(--surface-raised); transform: rotate(-4deg);
+}
 
 /* ---------- Progress ---------- */
 .olo-progress { display: inline-flex; gap: var(--space-2); align-items: center; }
@@ -235,6 +247,13 @@
 .olo-session { gap: var(--space-4); }
 .olo-session-stage { justify-content: center; gap: var(--space-3); }
 .olo-session-stage .olo-line { align-self: stretch; }
+/* While Olo scans a photo he sits above it, and the photo fills the rest of the stage. */
+.olo-session-stage.is-scanning { justify-content: flex-start; }
+.olo-session .olo-mascot { view-transition-name: olo-mascot; }
+.olo-session .olo-photo-thumb { view-transition-name: olo-homework; }
+::view-transition-group(olo-mascot), ::view-transition-group(olo-homework) {
+  animation-duration: .5s; animation-timing-function: cubic-bezier(.3, .7, .2, 1);
+}
 .olo-room { min-height: 100dvh; background: var(--surface); }
 .olo-btn:disabled { opacity: .6; cursor: default; }
 .olo-start-audio { position: fixed; z-index: 10; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 56px); transform: translateX(-50%); }
