@@ -16,7 +16,7 @@ import {
   RESUME_SESSION_RPC,
   type TokenResponse,
 } from '@tutor/shared';
-import { SessionScreen, StartScreen, type Turn } from './olo/index.ts';
+import { SessionScreen, StartScreen, type PhotoStatus, type Turn } from './olo/index.ts';
 
 // sessionStorage survives a reload and is cleared when the tab closes.
 const SESSION_KEY = 'tutor.session';
@@ -112,11 +112,32 @@ function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
   useEffect(() => () => {
     if (photo) URL.revokeObjectURL(photo);
   }, [photo]);
+  const [photoStatus, setPhotoStatus] = useState<PhotoStatus>('ready');
+  const [photoFailed, setPhotoFailed] = useState(false);
 
-  const turn = toTurn(connectionState, agentState);
+  // Olo may still be finishing an earlier sentence when a photo arrives, so only the start of
+  // his next one means he has looked at it.
+  const [lastAgentState, setLastAgentState] = useState(agentState);
+  if (agentState !== lastAgentState) {
+    setLastAgentState(agentState);
+    if (agentState === 'speaking') {
+      if (photoStatus === 'looking') setPhotoStatus('ready');
+      setPhotoFailed(false);
+    }
+  }
+  // If Olo never answers (a provider failed), don't leave him looking forever.
+  useEffect(() => {
+    if (photoStatus !== 'looking') return;
+    const timer = setTimeout(() => setPhotoStatus('ready'), PHOTO_LOOKING_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [photoStatus]);
+
+  const connectionTurn = toTurn(connectionState, agentState);
+  const turn: Turn =
+    connectionTurn !== 'reconnecting' && photoStatus !== 'ready' ? 'looking' : connectionTurn;
   // Until Olo has joined once, a missing connection is the first call, not a dropped one.
   const [metOlo, setMetOlo] = useState(false);
-  if (!metOlo && turn !== 'reconnecting') setMetOlo(true);
+  if (!metOlo && connectionTurn !== 'reconnecting') setMetOlo(true);
 
   async function continueSession() {
     if (!agent) return;
@@ -153,11 +174,17 @@ function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
 
   async function sendPhoto(file: File) {
     setPhoto(URL.createObjectURL(file));
+    setPhotoFailed(false);
+    setPhotoStatus('sending');
     try {
       const small = await shrinkPhoto(file);
       await room.localParticipant.sendFile(small, { topic: IMAGE_BYTE_STREAM_TOPIC });
+      setPhotoStatus('looking');
     } catch (e) {
       console.error('Could not send the photo to Olo', e);
+      setPhoto(undefined);
+      setPhotoStatus('ready');
+      setPhotoFailed(true);
     }
   }
 
@@ -168,6 +195,8 @@ function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
       micOn={isMicrophoneEnabled}
       onMic={toggleMic}
       photo={photo}
+      photoStatus={photoStatus}
+      photoFailed={photoFailed}
       onPhoto={sendPhoto}
       onBye={leave}
       leaving={leaving}
@@ -179,6 +208,7 @@ function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
 
 // Long side of the photo sent to the agent: enough to read homework, small enough to send fast.
 const PHOTO_MAX_SIDE = 1280;
+const PHOTO_LOOKING_TIMEOUT_MS = 20_000;
 
 /** Scales a phone photo down to PHOTO_MAX_SIDE and re-encodes it as JPEG. */
 async function shrinkPhoto(file: File): Promise<File> {

@@ -51,6 +51,10 @@ const RECORD_SESSIONS = env.RECORD_SESSIONS !== 'false';
 // The page scales photos to 1280 px JPEG (a few hundred KB); anything far larger is not ours.
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
+const APOLOGY_LINE = 'Sorry, can you say that again?';
+// Repeated STT errors would otherwise make Olo apologise over and over.
+const APOLOGY_COOLDOWN_MS = 5000;
+
 type ProcessData = { vad: VAD };
 
 class Tutor extends voice.Agent {
@@ -81,6 +85,36 @@ export default defineAgent<ProcessData>({
     });
 
     const tutor = new Tutor();
+
+    // "End of the child's phrase → start of the reply" (design doc, section 9) is the sum of
+    // eou + llm_ttft + tts_ttfb for one turn.
+    session.on(voice.AgentSessionEventTypes.MetricsCollected, ({ metrics }) => {
+      if (metrics.type === 'eou_metrics') {
+        console.log(`latency eou=${Math.round(metrics.endOfUtteranceDelayMs)}ms`);
+      } else if (metrics.type === 'llm_metrics') {
+        console.log(`latency llm_ttft=${Math.round(metrics.ttftMs)}ms`);
+      } else if (metrics.type === 'tts_metrics') {
+        console.log(`latency tts_ttfb=${Math.round(metrics.ttfbMs)}ms`);
+      }
+    });
+
+    // Without this the tutor just goes silent when Gemini or the STT fails (for example a 429
+    // once the free daily quota runs out). A TTS failure can't be spoken, so it is only logged.
+    // Recoverable errors are being retried by the framework; after a few unrecoverable ones per
+    // provider the session closes on its own.
+    let lastApology = 0;
+    session.on(voice.AgentSessionEventTypes.Error, ({ error }) => {
+      console.error(`Tutor ${error.type}`, error);
+      if (error.type !== 'llm_error' && error.type !== 'stt_error') return;
+      if (error.recoverable) return;
+      if (Date.now() - lastApology < APOLOGY_COOLDOWN_MS) return;
+      lastApology = Date.now();
+      try {
+        session.say(APOLOGY_LINE);
+      } catch {
+        // The session is already closing.
+      }
+    });
 
     let rejoinTimer: NodeJS.Timeout | undefined;
     let ending = false;
@@ -119,7 +153,7 @@ export default defineAgent<ProcessData>({
     });
 
     await session.start({
-      agent: new Tutor(),
+      agent: tutor,
       room: ctx.room,
       record: RECORD_SESSIONS,
       // A page reload disconnects with CLIENT_INITIATED; keep the conversation for a rejoin.
@@ -157,7 +191,9 @@ export default defineAgent<ProcessData>({
       } catch {}
       session.generateReply({ instructions: PHOTO_INSTRUCTIONS });
     };
-    ctx.room.registerByteStreamHandler(IMAGE_BYTE_STREAM_TOPIC, (reader) => {
+    ctx.room.registerByteStreamHandler(IMAGE_BYTE_STREAM_TOPIC, (reader, { identity }) => {
+      const sender = ctx.room.remoteParticipants.get(identity);
+      if (!sender || !isChild(sender)) return;
       receivePhoto(reader).catch((e) => console.error('Could not read the homework photo', e));
     });
 

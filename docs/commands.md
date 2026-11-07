@@ -30,7 +30,7 @@ cp .env.example .env               # then fill in the keys
 | Build the web app | `pnpm --filter @tutor/web build` |
 | Add a dependency to one app | `pnpm --filter @tutor/agent add <pkg>` (or `@tutor/web`, `@tutor/api`, `@tutor/shared`) |
 
-Open `http://localhost:5173` in the laptop browser and press Start. A phone needs HTTPS, so test phones against the Vercel URL.
+Open `http://localhost:5173` in the laptop browser and press "Talk to Olo". A phone needs HTTPS, so test phones against the Vercel URL.
 
 The agent does **not** reload on file changes: restart `pnpm dev` (or `pnpm dev:agent`) after editing `apps/agent` or `packages/shared`.
 
@@ -73,6 +73,8 @@ Project settings: Root Directory `apps/web`; install and build commands come fro
 lk agent status                    # Running, 1/1 replicas
 ```
 
+Mind the Gemini quota: the free tier allows 20 requests a day per model, and every reply (greeting, each answer, each photo) is one request. A full CUJ-1 run takes about 8–10. Rehearse on the backup model (`GEMINI_MODEL=gemini-3.1-flash-lite`) and switch back to `gemini-3.5-flash-lite` only for the demo itself.
+
 1. Stop any local agent (`pnpm dev` / `pnpm dev:agent`).
 2. Open the Vercel URL on the phone once to warm up the agent.
 3. Keep `lk agent logs` open on the laptop.
@@ -83,7 +85,7 @@ lk agent status                    # Running, 1/1 replicas
 | Symptom | Where to look | Usual fix |
 |---|---|---|
 | Start button shows an error | Vercel logs | LiveKit env vars missing or wrong in Vercel |
-| Connected, tutor silent | `lk agent logs` (or local terminal) | Gemini/ElevenLabs error: fix the key, `update-secrets` |
+| Connected, tutor silent or keeps saying "Sorry, can you say that again?" | `lk agent logs` (or local terminal), look for `Tutor llm_error` / `stt_error` | Gemini/ElevenLabs error: fix the key or switch the model, `update-secrets`. After 4 failures from one provider the session closes; start a new one |
 | `Missing GOOGLE_API_KEY and ELEVEN_API_KEY` | agent logs | Add the keys to `.env` / secrets |
 | Gemini `403 SERVICE_DISABLED` / `API_KEY_SERVICE_BLOCKED` | agent logs | Use a key from Google AI Studio |
 | Gemini `404 ... no longer available` or `503 high demand` | agent logs | Change `GEMINI_MODEL` (and `GEMINI_THINKING_LEVEL=LOW` if the model rejects `MINIMAL`) |
