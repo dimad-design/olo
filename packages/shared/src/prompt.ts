@@ -41,5 +41,8 @@ Ending:
 export const GREETING_INSTRUCTIONS =
   'Greet the child warmly in English in one short sentence, and ask them to show you their homework by taking a photo.';
 
+export const PHOTO_INSTRUCTIONS =
+  'The child just sent the photo above. Follow the photo rules: in one or two short sentences say what the exercise asks, then ask about the first item. If you cannot read it, ask for a closer photo with more light.';
+
 export const WELCOME_BACK_INSTRUCTIONS =
   'The child just came back after the page reloaded. In one short sentence, welcome them back and continue exactly where you left off.';

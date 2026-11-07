@@ -24,7 +24,7 @@
 
 **Подтверждённый стек:** TypeScript, Node.js 26, монорепозиторий на pnpm workspaces, React + Vite, LiveKit Agents для Node.js, Gemini (LLM), ElevenLabs (STT и TTS).
 **Размещение [Подтверждено]:** агент — хостинг агентов LiveKit Cloud (бесплатный план), веб-клиент и выдача токенов — Vercel (бесплатный план), медиасервер — LiveKit Cloud. Подробности в 6.6.
-**Ещё не реализовано:** передача фото агенту (6.3), запасной ввод текстом.
+**Ещё не реализовано:** запасной ввод текстом.
 
 **Результаты хакатона:** pitch deck, GitHub-репозиторий, видео с питчем и демонстрацией до 3 минут.
 
@@ -171,7 +171,7 @@ packages/shared/               промпт, exercises.json, типы
 
 ### 6.3 Как фото попадает к агенту (ответ на открытый вопрос)
 
-**Статус:** не реализовано. В `apps/agent/src/agent.ts` оставлен `TODO(photo)`, а в `packages/shared` уже есть константа `IMAGE_BYTE_STREAM_TOPIC = 'images'`. Gemini мультимодальный, поэтому фото можно передавать прямо в контекст LLM.
+**Статус:** реализовано. Страница уменьшает фото до 1280 px (JPEG) и отправляет `sendFile` в топик `IMAGE_BYTE_STREAM_TOPIC = 'images'`. Агент собирает байты, кладёт фото в контекст как data URL через `llm.createImageContent`, прерывает текущую реплику и просит ответ по `PHOTO_INSTRUCTIONS`. Фото остаётся в контексте до конца сессии и нигде не сохраняется.
 
 **Предложение:** передавать фото **через LiveKit byte stream**, а не через Express. По документации LiveKit Agents (раздел *Vision → Images*) агент на Node.js регистрирует обработчик `room.registerByteStreamHandler('images', …)`, собирает байты, кодирует в base64 и добавляет в контекст как `llm.createImageContent(...)` через `agent.updateChatCtx`. Клиент отправляет файл методом `localParticipant.sendFile(file, { topic: 'images' })`.
 

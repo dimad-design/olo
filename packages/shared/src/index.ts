@@ -1,6 +1,11 @@
 import exercisesJson from './exercises.json' with { type: 'json' };
 
-export { TUTOR_INSTRUCTIONS, GREETING_INSTRUCTIONS, WELCOME_BACK_INSTRUCTIONS } from './prompt.ts';
+export {
+  TUTOR_INSTRUCTIONS,
+  GREETING_INSTRUCTIONS,
+  PHOTO_INSTRUCTIONS,
+  WELCOME_BACK_INSTRUCTIONS,
+} from './prompt.ts';
 
 export type Article = 'der' | 'die' | 'das';
 

@@ -6,17 +6,20 @@ import {
   ServerOptions,
   cli,
   defineAgent,
+  llm,
   voice,
 } from '@livekit/agents';
 import * as elevenlabs from '@livekit/agents-plugin-elevenlabs';
 import * as google from '@livekit/agents-plugin-google';
 import * as silero from '@livekit/agents-plugin-silero';
 import { ThinkingLevel } from '@google/genai';
-import { ParticipantKind, type RemoteParticipant, RoomEvent } from '@livekit/rtc-node';
+import { type ByteStreamReader, ParticipantKind, type RemoteParticipant, RoomEvent } from '@livekit/rtc-node';
 import dotenv from 'dotenv';
 import {
   END_SESSION_RPC,
   GREETING_INSTRUCTIONS,
+  IMAGE_BYTE_STREAM_TOPIC,
+  PHOTO_INSTRUCTIONS,
   REJOIN_GRACE_SECONDS,
   RESUME_SESSION_RPC,
   TUTOR_INSTRUCTIONS,
@@ -44,6 +47,9 @@ const ELEVEN_VOICE_ID = env.ELEVEN_VOICE_ID || undefined;
 // Uploads session audio and transcripts to LiveKit Cloud. Set to "false" before real children
 // use the app (design doc, Non-Goals).
 const RECORD_SESSIONS = env.RECORD_SESSIONS !== 'false';
+
+// The page scales photos to 1280 px JPEG (a few hundred KB); anything far larger is not ours.
+const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
 type ProcessData = { vad: VAD };
 
@@ -74,8 +80,7 @@ export default defineAgent<ProcessData>({
       tts: new elevenlabs.TTS({ model: 'eleven_flash_v2_5', voiceId: ELEVEN_VOICE_ID }),
     });
 
-    // TODO(photo): register a byte stream handler for IMAGE_BYTE_STREAM_TOPIC, base64 the
-    // bytes and append llm.createImageContent(...) to the agent chat context (design doc 6.3).
+    const tutor = new Tutor();
 
     let rejoinTimer: NodeJS.Timeout | undefined;
     let ending = false;
@@ -132,6 +137,28 @@ export default defineAgent<ProcessData>({
       clearTimeout(rejoinTimer);
       session.generateReply({ instructions: WELCOME_BACK_INSTRUCTIONS });
       return 'ok';
+    });
+
+    // The page sends the homework photo as a byte stream (design doc 6.3). It goes into the
+    // chat context as an image, so it stays visible to the LLM for the rest of the session.
+    const receivePhoto = async (reader: ByteStreamReader) => {
+      const { mimeType, totalSize } = reader.info;
+      if (totalSize !== undefined && totalSize > MAX_PHOTO_BYTES) {
+        throw new Error(`photo too large: ${totalSize} bytes`);
+      }
+      const bytes = Buffer.concat(await reader.readAll());
+      const image = `data:${mimeType || 'image/jpeg'};base64,${bytes.toString('base64')}`;
+      const chatCtx = tutor.chatCtx.copy();
+      chatCtx.addMessage({ role: 'user', content: [llm.createImageContent({ image })] });
+      await tutor.updateChatCtx(chatCtx);
+      // A new photo takes over from whatever Olo was saying.
+      try {
+        session.interrupt().await.catch(() => {});
+      } catch {}
+      session.generateReply({ instructions: PHOTO_INSTRUCTIONS });
+    };
+    ctx.room.registerByteStreamHandler(IMAGE_BYTE_STREAM_TOPIC, (reader) => {
+      receivePhoto(reader).catch((e) => console.error('Could not read the homework photo', e));
     });
 
     ctx.addShutdownCallback(async () => clearTimeout(rejoinTimer));
