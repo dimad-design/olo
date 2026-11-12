@@ -1,0 +1,64 @@
+# Deploys the voice agent to LiveKit Cloud when its code changes on main.
+# The web app is not deployed here: Vercel builds it from main on its own.
+# Secrets LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET come from the olo-beta project.
+# Agent secrets (DeepSeek, ElevenLabs keys) live in LiveKit and are not touched by a deploy.
+name: Deploy agent
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/agent/**
+      - packages/shared/**
+      - Dockerfile
+      - .dockerignore
+      - livekit.toml
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - tsconfig.base.json
+      - .github/workflows/deploy-agent.yml
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-agent
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LK_VERSION: 2.19.4
+      LK_NO_SKILLS_PROMPT: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install LiveKit CLI
+        working-directory: ${{ runner.temp }}
+        run: |
+          base="https://github.com/livekit/livekit-cli/releases/download/v${LK_VERSION}"
+          tarball="lk_${LK_VERSION}_linux_amd64.tar.gz"
+          curl -fsSLO "$base/$tarball"
+          curl -fsSLO "$base/checksums.txt"
+          grep " $tarball\$" checksums.txt | sha256sum -c -
+          tar -xzf "$tarball" lk
+          sudo install lk /usr/local/bin/lk
+          lk --version
+
+      - name: Deploy agent
+        env:
+          LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+        run: lk agent deploy --yes .
+
+      - name: Agent status
+        env:
+          LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+        run: lk agent status
