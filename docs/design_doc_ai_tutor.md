@@ -250,7 +250,7 @@ packages/shared/               промпт, exercises.json, типы
 | Агент | Хостинг агентов LiveKit Cloud (план Build): `Dockerfile` в корне, `lk agent create` / `lk agent deploy` | Агент на ноутбуке: `pnpm dev:agent` | $0 |
 | Медиасервер | LiveKit Cloud | — | $0 |
 
-**Аккаунты (с 12 ноября).** Репозиторий — `dimad-design/olo` (приватный). Веб — проект Vercel `olo` (https://olo-khaki.vercel.app), Root Directory `apps/web`, Node 26.x; деплоится на каждый push в `main`, другие ветки получают preview. Агент — проект LiveKit Cloud `olo-beta`, агент `CA_KGy2LsL5DknY`, регион eu-central; `livekit.toml` указывает на него. GitHub Actions (`.github/workflows/deploy-agent.yml`) запускает `lk agent deploy` на push в `main`, если изменились `apps/agent`, `packages/shared` или сборка. Команды — в `docs/commands.md`.
+**Аккаунты (с 12 ноября).** Репозиторий — `dimad-design/olo` (приватный). Веб — проект Vercel `olo` (https://hey-olo.vercel.app), Root Directory `apps/web`, Node 26.x; деплоится на каждый push в `main`, другие ветки получают preview. Агент — проект LiveKit Cloud `olo-beta`, агент `CA_KGy2LsL5DknY`, регион eu-central; `livekit.toml` указывает на него. GitHub Actions (`.github/workflows/deploy-agent.yml`) запускает `lk agent deploy` на push в `main`, если изменились `apps/agent`, `packages/shared` или сборка. Команды — в `docs/commands.md`.
 
 Лимиты бесплатного плана LiveKit Build: 1 развёрнутый агент, 1 000 минут занятий в месяц, 5 одновременных занятий. Защиты от холодного старта на бесплатном плане нет.
 

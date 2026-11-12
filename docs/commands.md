@@ -6,7 +6,7 @@ All commands run from the repo root unless noted. Architecture and decisions liv
 |---|---|
 | Your laptop | `pnpm dev`: web (Vite, :5173), token API (Express, :3001), agent |
 | LiveKit Cloud | The agent (`CA_KGy2LsL5DknY`, project `olo-beta`, region `eu-central`), redeployed by GitHub Actions on push to `main` |
-| Vercel | Project `olo` (https://olo-khaki.vercel.app): web app + `POST /api/token`, redeployed on every push to `main` |
+| Vercel | Project `olo` (https://hey-olo.vercel.app): web app + `POST /api/token`, redeployed on every push to `main` |
 | GitHub | [dimad-design/olo](https://github.com/dimad-design/olo) (private) |
 
 ## First-time setup
