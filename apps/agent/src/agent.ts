@@ -62,6 +62,16 @@ const GEMINI_MODEL = env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
 const GEMINI_THINKING_LEVEL =
   ThinkingLevel[(env.GEMINI_THINKING_LEVEL ?? 'MINIMAL').toUpperCase() as keyof typeof ThinkingLevel];
 const ELEVEN_VOICE_ID = env.ELEVEN_VOICE_ID || undefined;
+// eleven_multilingual_v2 switches between Russian and German more cleanly than eleven_flash_v2_5
+// (Flash read the Russian "артикль" as German "Artikel"); Flash starts ~150–250 ms sooner.
+const ELEVEN_MODEL = env.ELEVEN_MODEL || 'eleven_multilingual_v2';
+// Request settings, the same sliders as in the ElevenLabs app; the voice's saved settings are not
+// used. The plugin voices each sentence as its own generation, so with the voice's own settings
+// the pitch jumped from sentence to sentence and the pace felt rushed for a child.
+const ELEVEN_STABILITY = Number(env.ELEVEN_STABILITY || 0.8);
+const ELEVEN_SIMILARITY = Number(env.ELEVEN_SIMILARITY || 0.75);
+const ELEVEN_STYLE = Number(env.ELEVEN_STYLE || 0);
+const ELEVEN_SPEED = Number(env.ELEVEN_SPEED || 0.9);
 // Uploads session audio and transcripts to LiveKit Cloud. Set to "false" before real children
 // use the app (design doc, Non-Goals).
 const RECORD_SESSIONS = env.RECORD_SESSIONS !== 'false';
@@ -126,9 +136,19 @@ export default defineAgent<ProcessData>({
         serverVad: { vadSilenceThresholdSecs: 0.8 },
       }),
       llm: createLLM(),
-      // No language set: Flash then reads the German words in a reply as German. In a listening
-      // test, forcing the child's language mangled them ("Blume" came out as "Blüm").
-      tts: new elevenlabs.TTS({ model: 'eleven_flash_v2_5', voiceId: ELEVEN_VOICE_ID }),
+      // No language set: the model then reads the German words in a reply as German. In a
+      // listening test, forcing the child's language mangled them ("Blume" came out as "Blüm").
+      tts: new elevenlabs.TTS({
+        model: ELEVEN_MODEL,
+        voiceId: ELEVEN_VOICE_ID,
+        voiceSettings: {
+          stability: ELEVEN_STABILITY,
+          similarity_boost: ELEVEN_SIMILARITY,
+          style: ELEVEN_STYLE,
+          use_speaker_boost: true,
+          speed: ELEVEN_SPEED,
+        },
+      }),
       // A wordless bump while Olo is speaking is not an interruption. One word
       // ("yes", "der") still cuts him off.
       turnHandling: { interruption: { minWords: 1 } },

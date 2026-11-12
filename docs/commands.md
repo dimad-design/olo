@@ -58,6 +58,10 @@ The agent does **not** reload on file changes: restart `pnpm dev` (or `pnpm dev:
 | Switch the LLM to Gemini (fallback) | `lk agent update-secrets --secrets "LLM_PROVIDER=gemini"` (`GOOGLE_API_KEY` must be set) |
 | Switch the child's language | `lk agent update-secrets --secrets "CHILD_LANGUAGE=ru"` (`en` or `ru`) |
 | Change Olo's voice | `lk agent update-secrets --secrets "ELEVEN_VOICE_ID=<voice id>"` |
+| Make the voice calmer or steadier | `lk agent update-secrets --secrets "ELEVEN_SPEED=0.85" --secrets "ELEVEN_STABILITY=0.85"` (defaults 0.9 and 0.8; also `ELEVEN_SIMILARITY`, `ELEVEN_STYLE`) |
+| Switch the TTS model | `lk agent update-secrets --secrets "ELEVEN_MODEL=eleven_flash_v2_5"` (default `eleven_multilingual_v2`; Flash is faster but mixes up Russian and German) |
+
+Voice settings in the ElevenLabs app (model, speed, stability, similarity, style) are not tied to the voice ID: the agent sends its own with every request. To make the agent sound like the app, copy the sliders into these secrets.
 
 Notes:
 - The workflow is `.github/workflows/deploy-agent.yml`. It signs in with the repository secrets `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`; if you rotate the LiveKit keys, update those secrets too (`gh secret set LIVEKIT_API_SECRET`).
