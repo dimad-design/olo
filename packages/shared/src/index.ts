@@ -1,4 +1,13 @@
 export { type TutorPrompts, tutorPrompts } from './prompt.ts';
+export {
+  type Answer,
+  type Label,
+  LabelStripper,
+  MAX_LABEL_LENGTH,
+  TRIES_BEFORE_SOLVING,
+  TryCounter,
+  splitLabel,
+} from './tries.ts';
 
 /** Languages Olo can speak with the child; German stays the language of the homework. */
 export const CHILD_LANGUAGES = ['en', 'ru'] as const;

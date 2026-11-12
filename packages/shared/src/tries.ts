@@ -1,0 +1,128 @@
+/**
+ * How the child's last message relates to the current homework item, as Olo labels it:
+ * a try that did not solve it (a wrong answer, "I don't know", asking for the answer),
+ * a correct answer, or anything else.
+ */
+export type Answer = 'try' | 'correct' | 'other';
+
+export interface Label {
+  item: string;
+  answer: Answer;
+}
+
+/** Tries on one item before Olo may solve it together with the child (step 6 of the hint ladder). */
+export const TRIES_BEFORE_SOLVING = 4;
+
+/** The longest text held back while it may still turn out to be a label. */
+export const MAX_LABEL_LENGTH = 200;
+
+const ANSWERS: readonly string[] = ['try', 'correct', 'other'] satisfies Answer[];
+
+/** Reads "item: NAME; answer: KIND". A KIND other than the three words counts as "other". */
+function parseLabel(inner: string): Label | undefined {
+  const item = /item:\s*([^;]*)/i.exec(inner)?.[1]?.trim() ?? '';
+  const kind = /answer:\s*([^;]*)/i.exec(inner)?.[1]?.trim().toLowerCase() ?? '';
+  return item ? { item, answer: (ANSWERS.includes(kind) ? kind : 'other') as Answer } : undefined;
+}
+
+/**
+ * Cuts every [[...]] out of a reply streamed in pieces, so a label is never spoken, and keeps
+ * the first label in it. The model is told to start with the label but sometimes puts it at the
+ * end or gets its form wrong.
+ */
+export class LabelStripper {
+  /** The first label found so far. */
+  label: Label | undefined;
+  #held = '';
+
+  /** Takes the next piece of the reply; returns the text that is safe to pass on now. */
+  push(piece: string): string {
+    let text = this.#held + piece;
+    let out = '';
+    this.#held = '';
+    for (;;) {
+      const open = text.indexOf('[[');
+      if (open === -1) {
+        // A single "[" at the end may be the start of a label.
+        const keep = text.endsWith('[') ? 1 : 0;
+        this.#held = text.slice(text.length - keep);
+        return out + text.slice(0, text.length - keep);
+      }
+      out += text.slice(0, open);
+      const close = text.indexOf(']]', open);
+      if (close === -1) {
+        if (text.length - open > MAX_LABEL_LENGTH) {
+          // Too long for a label: pass the brackets on as text.
+          out += '[[';
+          text = text.slice(open + 2);
+          continue;
+        }
+        this.#held = text.slice(open);
+        return out;
+      }
+      this.label ??= parseLabel(text.slice(open + 2, close));
+      text = text.slice(close + 2);
+      // No double space where the label was.
+      if (out === '' || /\s$/.test(out)) text = text.replace(/^\s+/, '');
+    }
+  }
+
+  /** Ends the reply; returns what was held back, unless it is an unclosed label. */
+  end(): string {
+    const held = this.#held;
+    this.#held = '';
+    return held.startsWith('[[') ? '' : held;
+  }
+}
+
+/** The label and the text of a whole reply. */
+export function splitLabel(text: string): { label?: Label; rest: string } {
+  const stripper = new LabelStripper();
+  const rest = stripper.push(text) + stripper.end();
+  return { label: stripper.label, rest };
+}
+
+// The same item may be named with other spacing or punctuation from turn to turn.
+const itemKey = (item: string) => item.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/**
+ * Counts the child's tries per homework item. The language model only labels each reply;
+ * this code keeps the count and tells the model, before every reply, whether step 6 is allowed.
+ */
+export class TryCounter {
+  #tries = new Map<string, number>();
+  #item: string | undefined;
+
+  /** Takes the label of a reply Olo just gave. */
+  record({ item, answer }: Label): void {
+    const key = itemKey(item);
+    if (!key) return;
+    this.#item = item;
+    if (answer === 'try') this.#tries.set(key, (this.#tries.get(key) ?? 0) + 1);
+  }
+
+  /** Tries counted so far on the current item. */
+  get tries(): number {
+    return this.#item ? (this.#tries.get(itemKey(this.#item)) ?? 0) : 0;
+  }
+
+  /** The lesson state Olo gets right before the child's new message. */
+  note(): string {
+    // Read last before the reply, so the model keeps to the label and to spoken words.
+    const reminder =
+      ' Start your reply with [[item: NAME; answer: try, correct or other]], then plain spoken words with numbers as words.';
+    return this.#state() + reminder;
+  }
+
+  #state(): string {
+    if (!this.#item) return 'Lesson state from the app: no item started yet, no tries counted.';
+    const tries = this.tries;
+    const step6 =
+      tries >= TRIES_BEFORE_SOLVING
+        ? 'Step 6 is allowed now.'
+        : tries === TRIES_BEFORE_SOLVING - 1
+          ? `Step 6 is allowed only if the new message is another try on this item; otherwise stay at steps 1 to 5.`
+          : 'Step 6 is not allowed: stay at steps 1 to 5 and do not give the answer or any missing part of it.';
+    return `Lesson state from the app: current item "${this.#item}", tries counted on it: ${tries}. ${step6}`;
+  }
+}

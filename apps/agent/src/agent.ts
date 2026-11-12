@@ -26,6 +26,7 @@ import {
   isChildLanguage,
   tutorPrompts,
 } from '@tutor/shared';
+import { Tutor } from './tutor.ts';
 
 dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), quiet: true });
 
@@ -107,18 +108,6 @@ const createLLM = () =>
         thinkingConfig: { thinkingLevel: GEMINI_THINKING_LEVEL },
       });
 
-class Tutor extends voice.Agent {
-  constructor() {
-    super({ instructions: PROMPTS.instructions });
-  }
-
-  // A noise burst can close a turn with no words. Starting the language model
-  // on that is the thinking state the page shows.
-  override async onUserTurnCompleted(_chatCtx: llm.ChatContext, newMessage: llm.ChatMessage) {
-    if (!newMessage.textContent?.trim()) throw new voice.StopResponse();
-  }
-}
-
 export default defineAgent<ProcessData>({
   prewarm: async (proc: JobProcess<ProcessData>) => {
     proc.userData.vad = await silero.VAD.load();
@@ -154,7 +143,7 @@ export default defineAgent<ProcessData>({
       turnHandling: { interruption: { minWords: 1 } },
     });
 
-    const tutor = new Tutor();
+    const tutor = new Tutor(PROMPTS.instructions);
 
     // "End of the child's phrase → start of the reply" (design doc, section 9) is the sum of
     // eou + llm_ttft + tts_ttfb for one turn.
