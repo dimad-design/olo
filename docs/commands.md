@@ -5,14 +5,15 @@ All commands run from the repo root unless noted. Architecture and decisions liv
 | Where | What runs there |
 |---|---|
 | Your laptop | `pnpm dev`: web (Vite, :5173), token API (Express, :3001), agent |
-| LiveKit Cloud | The agent (`CA_Z3pyiqX7wBMh`, region `eu-central`), managed with `lk` |
-| Vercel | Web app + `POST /api/token`, redeployed on every push to `main` |
+| LiveKit Cloud | The agent (`CA_KGy2LsL5DknY`, project `olo-beta`, region `eu-central`), redeployed by GitHub Actions on push to `main` |
+| Vercel | Project `olo` (https://olo-khaki.vercel.app): web app + `POST /api/token`, redeployed on every push to `main` |
+| GitHub | [dimad-design/olo](https://github.com/dimad-design/olo) (private) |
 
 ## First-time setup
 
 ```bash
-brew install livekit-cli           # lk CLI (already installed on this machine)
-lk cloud auth                      # sign in, choose the founders-hackathon project
+brew install livekit-cli           # lk CLI; on this Mac it lives in ~/.local/bin (official release binary)
+lk cloud auth                      # sign in, choose the olo-beta project
 pnpm install
 cp .env.example .env               # then fill in the keys
 ```
@@ -42,7 +43,8 @@ The agent does **not** reload on file changes: restart `pnpm dev` (or `pnpm dev:
 
 | Task | Command |
 |---|---|
-| Deploy a new version | `lk agent deploy` |
+| Deploy a new version | `git push` to `main` (automatic when `apps/agent`, `packages/shared` or the build setup changed), or `lk agent deploy` by hand |
+| Redeploy without a code change | GitHub → Actions → Deploy agent → Run workflow, or `gh workflow run deploy-agent.yml` |
 | Status (running, CPU, memory) | `lk agent status` |
 | Live logs | `lk agent logs` |
 | Build logs (when a deploy fails) | `lk agent logs --log-type build` |
@@ -54,7 +56,9 @@ The agent does **not** reload on file changes: restart `pnpm dev` (or `pnpm dev:
 | Switch the LLM to Gemini (fallback) | `lk agent update-secrets --secrets "LLM_PROVIDER=gemini"` (`GOOGLE_API_KEY` must be set) |
 
 Notes:
-- `lk agent deploy` uploads your **working directory**, including uncommitted changes. Commit first so the deployed version matches git.
+- The workflow is `.github/workflows/deploy-agent.yml`. It signs in with the repository secrets `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`; if you rotate the LiveKit keys, update those secrets too (`gh secret set LIVEKIT_API_SECRET`).
+- A deploy never changes the agent's secrets (DeepSeek, ElevenLabs keys); use `update-secrets` for those.
+- A manual `lk agent deploy` uploads your **working directory**, including uncommitted changes. Commit first so the deployed version matches git.
 - The build runs on LiveKit's servers from the root `Dockerfile` and takes about 2–4 minutes. `.env` is never uploaded with the code; secrets are separate.
 - LiveKit injects `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` itself; `update-secrets` skips them.
 - Rollback (`lk agent rollback --version <v>`) needs a paid plan. On the free plan, check out the old commit and `lk agent deploy` instead.
@@ -65,11 +69,12 @@ Notes:
 
 | Task | How |
 |---|---|
-| Deploy | `git push` to `main` (automatic) |
-| Change LiveKit keys | Vercel dashboard → project → Settings → Environment Variables, then Deployments → Redeploy |
-| See function logs (token errors) | Vercel dashboard → project → Logs |
+| Deploy | `git push` to `main` (automatic); other branches get preview deployments |
+| Deploy by hand | `npx vercel deploy --prod` from the repo root |
+| Change LiveKit keys | `npx vercel env add LIVEKIT_API_SECRET production --force` (or the dashboard → Settings → Environment Variables), then redeploy |
+| See function logs (token errors) | Vercel dashboard → project `olo` → Logs |
 
-Project settings: Root Directory `apps/web`; install and build commands come from `apps/web/vercel.json`.
+Project settings: Root Directory `apps/web`, Node 26.x; install and build commands come from `apps/web/vercel.json`. The repo root is linked to the project through `.vercel/` (not committed).
 
 ## Before a demo
 
