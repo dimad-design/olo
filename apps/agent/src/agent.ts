@@ -18,14 +18,13 @@ import { ThinkingLevel } from '@google/genai';
 import { type ByteStreamReader, ParticipantKind, type RemoteParticipant, RoomEvent } from '@livekit/rtc-node';
 import dotenv from 'dotenv';
 import {
+  CHILD_LANGUAGES,
   END_SESSION_RPC,
-  GREETING_INSTRUCTIONS,
   IMAGE_BYTE_STREAM_TOPIC,
-  PHOTO_INSTRUCTIONS,
   REJOIN_GRACE_SECONDS,
   RESUME_SESSION_RPC,
-  TUTOR_INSTRUCTIONS,
-  WELCOME_BACK_INSTRUCTIONS,
+  isChildLanguage,
+  tutorPrompts,
 } from '@tutor/shared';
 
 dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), quiet: true });
@@ -38,6 +37,14 @@ if (!LLM_KEYS[LLM_PROVIDER]) {
   console.error(`Unknown LLM_PROVIDER "${LLM_PROVIDER}" (use deepseek or gemini)`);
   process.exit(1);
 }
+
+// The language Olo speaks with the child; the homework itself stays German.
+const CHILD_LANGUAGE = env.CHILD_LANGUAGE ?? 'en';
+if (!isChildLanguage(CHILD_LANGUAGE)) {
+  console.error(`Unknown CHILD_LANGUAGE "${CHILD_LANGUAGE}" (use ${CHILD_LANGUAGES.join(' or ')})`);
+  process.exit(1);
+}
+const PROMPTS = tutorPrompts(CHILD_LANGUAGE);
 
 // Required so the agent never falls back to LiveKit Inference, whose free-plan credit is tiny.
 const missingKeys = [LLM_KEYS[LLM_PROVIDER], 'ELEVEN_API_KEY'].filter((key) => !env[key]);
@@ -62,7 +69,6 @@ const RECORD_SESSIONS = env.RECORD_SESSIONS !== 'false';
 // The page scales photos to 1280 px JPEG (a few hundred KB); anything far larger is not ours.
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
-const APOLOGY_LINE = 'Sorry, can you say that again?';
 // Repeated STT errors would otherwise make Olo apologise over and over.
 const APOLOGY_COOLDOWN_MS = 5000;
 
@@ -93,7 +99,7 @@ const createLLM = () =>
 
 class Tutor extends voice.Agent {
   constructor() {
-    super({ instructions: TUTOR_INSTRUCTIONS });
+    super({ instructions: PROMPTS.instructions });
   }
 
   // A noise burst can close a turn with no words. Starting the language model
@@ -112,12 +118,16 @@ export default defineAgent<ProcessData>({
       vad: ctx.proc.userData.vad,
       stt: new elevenlabs.STT({
         model: 'scribe_v2_realtime',
-        languageCode: 'en',
+        // The child speaks their own language with German words from the homework mixed in.
+        languageCode: CHILD_LANGUAGE,
+        secondaryLanguages: ['de'],
         // Without serverVad the plugin uses manual commits, which the framework never triggers:
         // transcripts would only finalize when the session closes and the agent would never reply.
         serverVad: { vadSilenceThresholdSecs: 0.8 },
       }),
       llm: createLLM(),
+      // No language set: Flash then reads the German words in a reply as German. In a listening
+      // test, forcing the child's language mangled them ("Blume" came out as "Blüm").
       tts: new elevenlabs.TTS({ model: 'eleven_flash_v2_5', voiceId: ELEVEN_VOICE_ID }),
       // A wordless bump while Olo is speaking is not an interruption. One word
       // ("yes", "der") still cuts him off.
@@ -151,7 +161,7 @@ export default defineAgent<ProcessData>({
       if (Date.now() - lastApology < APOLOGY_COOLDOWN_MS) return;
       lastApology = Date.now();
       try {
-        session.say(APOLOGY_LINE);
+        session.say(PROMPTS.apology);
       } catch {
         // The session is already closing.
       }
@@ -221,7 +231,7 @@ export default defineAgent<ProcessData>({
     });
     localParticipant.registerRpcMethod(RESUME_SESSION_RPC, async () => {
       clearTimeout(rejoinTimer);
-      session.generateReply({ instructions: WELCOME_BACK_INSTRUCTIONS });
+      session.generateReply({ instructions: PROMPTS.welcomeBack });
       return 'ok';
     });
 
@@ -241,7 +251,7 @@ export default defineAgent<ProcessData>({
       try {
         session.interrupt().await.catch(() => {});
       } catch {}
-      session.generateReply({ instructions: PHOTO_INSTRUCTIONS });
+      session.generateReply({ instructions: PROMPTS.photo });
     };
     ctx.room.registerByteStreamHandler(IMAGE_BYTE_STREAM_TOPIC, (reader, { identity }) => {
       const sender = ctx.room.remoteParticipants.get(identity);
@@ -251,7 +261,7 @@ export default defineAgent<ProcessData>({
 
     ctx.addShutdownCallback(async () => clearTimeout(rejoinTimer));
 
-    session.generateReply({ instructions: GREETING_INSTRUCTIONS });
+    session.generateReply({ instructions: PROMPTS.greeting });
   },
 });
 

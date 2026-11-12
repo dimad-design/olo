@@ -22,6 +22,8 @@ cp .env.example .env               # then fill in the keys
 
 The LLM is DeepSeek (`deepseek-flash`) by default. Gemini is the fallback: set `LLM_PROVIDER=gemini` and `GOOGLE_API_KEY` (create it in [Google AI Studio](https://aistudio.google.com/apikey)).
 
+Olo talks to the child in English by default; `CHILD_LANGUAGE=ru` switches him to Russian. Either way the homework words stay German.
+
 ## Local development
 
 | Task | Command |
@@ -54,6 +56,8 @@ The agent does **not** reload on file changes: restart `pnpm dev` (or `pnpm dev:
 | Update secrets from `.env` | `lk agent update-secrets --secrets-file .env` (restarts the agent) |
 | Update one secret | `lk agent update-secrets --secrets "DEEPSEEK_MODEL=deepseek-flash"` |
 | Switch the LLM to Gemini (fallback) | `lk agent update-secrets --secrets "LLM_PROVIDER=gemini"` (`GOOGLE_API_KEY` must be set) |
+| Switch the child's language | `lk agent update-secrets --secrets "CHILD_LANGUAGE=ru"` (`en` or `ru`) |
+| Change Olo's voice | `lk agent update-secrets --secrets "ELEVEN_VOICE_ID=<voice id>"` |
 
 Notes:
 - The workflow is `.github/workflows/deploy-agent.yml`. It signs in with the repository secrets `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`; if you rotate the LiveKit keys, update those secrets too (`gh secret set LIVEKIT_API_SECRET`).

@@ -2,31 +2,76 @@
   {
     "id": "articles-1",
     "instructionDe": "Ergänze den Artikel.",
-    "instructionEn": "Fill in the article.",
+    "instruction": { "en": "Fill in the article.", "ru": "Вставь артикль." },
     "items": [
-      { "noun": "Hund", "article": "der", "translation": "dog", "memoryHint": "Imagine a dog hunting: Hund." },
-      { "noun": "Katze", "article": "die", "translation": "cat", "memoryHint": "Katze sounds like cat with a z." },
-      { "noun": "Haus", "article": "das", "translation": "house", "memoryHint": "Haus sounds almost like house." }
+      {
+        "noun": "Hund",
+        "article": "der",
+        "translation": { "en": "dog", "ru": "собака" },
+        "memoryHint": { "en": "Imagine a dog hunting: Hund.", "ru": "Собака бежит по следу и чихает: «хунд!» — Hund." }
+      },
+      {
+        "noun": "Katze",
+        "article": "die",
+        "translation": { "en": "cat", "ru": "кошка" },
+        "memoryHint": { "en": "Katze sounds like cat with a z.", "ru": "Katze похоже на «кис-кис» и «котик»: Katze." }
+      },
+      {
+        "noun": "Haus",
+        "article": "das",
+        "translation": { "en": "house", "ru": "дом" },
+        "memoryHint": { "en": "Haus sounds almost like house.", "ru": "Haus начинается как «хата», а хата — это дом." }
+      }
     ]
   },
   {
     "id": "articles-2",
     "instructionDe": "Ergänze den Artikel.",
-    "instructionEn": "Fill in the article.",
+    "instruction": { "en": "Fill in the article.", "ru": "Вставь артикль." },
     "items": [
-      { "noun": "Ball", "article": "der", "translation": "ball", "memoryHint": "Ball is the same word in English." },
-      { "noun": "Blume", "article": "die", "translation": "flower", "memoryHint": "A blooming flower: Blume." },
-      { "noun": "Buch", "article": "das", "translation": "book", "memoryHint": "Buch sounds like book." }
+      {
+        "noun": "Ball",
+        "article": "der",
+        "translation": { "en": "ball", "ru": "мяч" },
+        "memoryHint": { "en": "Ball is the same word in English.", "ru": "Ball звучит как «бал»: на балу играют в мяч." }
+      },
+      {
+        "noun": "Blume",
+        "article": "die",
+        "translation": { "en": "flower", "ru": "цветок" },
+        "memoryHint": { "en": "A blooming flower: Blume.", "ru": "Цветок раскрылся — «блюм!» — Blume." }
+      },
+      {
+        "noun": "Buch",
+        "article": "das",
+        "translation": { "en": "book", "ru": "книга" },
+        "memoryHint": { "en": "Buch sounds like book.", "ru": "Тяжёлая книга упала на стол: «бух!» — Buch." }
+      }
     ]
   },
   {
     "id": "articles-3",
     "instructionDe": "Ergänze den Artikel.",
-    "instructionEn": "Fill in the article.",
+    "instruction": { "en": "Fill in the article.", "ru": "Вставь артикль." },
     "items": [
-      { "noun": "Apfel", "article": "der", "translation": "apple", "memoryHint": "Apfel sounds like apple." },
-      { "noun": "Maus", "article": "die", "translation": "mouse", "memoryHint": "Maus sounds like mouse." },
-      { "noun": "Auto", "article": "das", "translation": "car", "memoryHint": "An auto-mobile is a car." }
+      {
+        "noun": "Apfel",
+        "article": "der",
+        "translation": { "en": "apple", "ru": "яблоко" },
+        "memoryHint": { "en": "Apfel sounds like apple.", "ru": "Откусил яблоко: «апф!» — Apfel." }
+      },
+      {
+        "noun": "Maus",
+        "article": "die",
+        "translation": { "en": "mouse", "ru": "мышь" },
+        "memoryHint": { "en": "Maus sounds like mouse.", "ru": "Как Микки Маус, а он мышонок: Maus." }
+      },
+      {
+        "noun": "Auto",
+        "article": "das",
+        "translation": { "en": "car", "ru": "машина" },
+        "memoryHint": { "en": "An auto-mobile is a car.", "ru": "Auto — как русское «авто», автомобиль." }
+      }
     ]
   }
 ]
