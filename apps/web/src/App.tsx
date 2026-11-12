@@ -16,9 +16,20 @@ import {
   RESUME_SESSION_RPC,
   type TokenResponse,
 } from '@tutor/shared';
-import { LoadingScreen, SessionScreen, StartScreen, type PhotoStatus, type Turn } from './olo/index.ts';
+import {
+  LanguageProvider,
+  LoadingScreen,
+  SessionScreen,
+  StartScreen,
+  useCopy,
+  type PhotoStatus,
+  type Turn,
+} from './olo/index.ts';
 import { GameTiles } from './games/GameTiles.tsx';
 import { GAME_SCREENS, type SubjectGameId } from './games/index.ts';
+
+// The game cards are hidden from the start screen for now; the games stay in the code.
+const SHOW_GAMES = false;
 
 // sessionStorage survives a reload and is cleared when the tab closes.
 const SESSION_KEY = 'tutor.session';
@@ -47,6 +58,15 @@ function loadSavedSession(): ActiveSession | null {
 }
 
 export function App() {
+  return (
+    <LanguageProvider>
+      <Tutor />
+    </LanguageProvider>
+  );
+}
+
+function Tutor() {
+  const copy = useCopy();
   const [session, setSession] = useState<ActiveSession | null>(loadSavedSession);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -89,7 +109,7 @@ export function App() {
           onTalk={start}
           connecting={loading}
           failed={error !== null}
-          extras={<GameTiles onPlay={setGame} />}
+          extras={SHOW_GAMES ? <GameTiles onPlay={setGame} /> : undefined}
           intro={intro ?? undefined}
         />
         {intro && <LoadingScreen onLeave={() => setIntro('revealing')} onDone={() => setIntro(null)} />}
@@ -123,7 +143,7 @@ export function App() {
     >
       <Session resumed={session.resumed} onEnd={endSession} />
       <RoomAudioRenderer />
-      <StartAudio label="Tap to hear Olo" className="olo-btn olo-btn-primary olo-btn-md olo-start-audio" />
+      <StartAudio label={copy.tapToHear} className="olo-btn olo-btn-primary olo-btn-md olo-start-audio" />
     </LiveKitRoom>
   );
 }

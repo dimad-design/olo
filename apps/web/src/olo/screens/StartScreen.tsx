@@ -1,10 +1,11 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Aura } from '../components/Aura.tsx';
 import { Button } from '../components/Button.tsx';
-import { TopBar } from '../components/Controls.tsx';
+import { LanguageSwitch, TopBar } from '../components/Controls.tsx';
 import { OloLine } from '../components/Lesson.tsx';
 import { Mascot } from '../components/Mascot.tsx';
 import { cx } from '../components/cx.ts';
+import { useCopy } from '../i18n.tsx';
 
 export interface StartScreenProps {
   /** Starts a voice session with Olo. */
@@ -41,33 +42,34 @@ export function StartScreen({
   intro,
 }: StartScreenProps) {
   const [greet] = useState(intro === undefined);
+  const copy = useCopy();
   return (
     <main className={cx('olo-screen', intro && `olo-start-intro-${intro}`)}>
       <Aura tone="warm">
         <div className="olo-screen-inner">
           <div className="olo-start-reveal" style={order(0)}>
-            <TopBar left={<span className="olo-wordmark">olo</span>} />
+            <TopBar left={<span className="olo-wordmark">olo</span>} right={<LanguageSwitch />} />
           </div>
           <div className="olo-grow olo-center olo-start-hero">
             <Mascot mood={connecting ? 'thinking' : 'idle'} size={200} greetOnMount={greet} />
-            <h1 className="olo-start-reveal" style={order(1)}>Hi! I'm Olo.</h1>
-            <p className="olo-lead olo-start-lead olo-start-reveal" style={order(2)}>Show me your homework and we'll figure it out together.</p>
+            <h1 className="olo-start-reveal" style={order(1)}>{copy.greeting}</h1>
+            <p className="olo-lead olo-start-lead olo-start-reveal" style={order(2)}>{copy.lead}</p>
           </div>
           <div className="olo-actions olo-start-reveal" style={order(3)}>
-            {failed && <OloLine tone="hint">Olo couldn't connect. Tap to call Olo again!</OloLine>}
+            {failed && <OloLine tone="hint">{copy.callFailed}</OloLine>}
             {extras}
             {onShowHomework ? (
               <>
                 <Button icon="camera" block onClick={onShowHomework} disabled={connecting}>
-                  Show my homework
+                  {copy.showHomework}
                 </Button>
                 <Button variant="glass" size="md" icon="mic" block onClick={onTalk} disabled={connecting}>
-                  {connecting ? 'Calling Olo…' : 'Just talk'}
+                  {connecting ? copy.calling : copy.justTalk}
                 </Button>
               </>
             ) : (
               <Button icon="mic" block onClick={onTalk} disabled={connecting}>
-                {connecting ? 'Calling Olo…' : 'Talk to Olo'}
+                {connecting ? copy.calling : copy.talk}
               </Button>
             )}
           </div>

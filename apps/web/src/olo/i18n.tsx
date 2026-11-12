@@ -1,0 +1,157 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import type { ChildLanguage } from '@tutor/shared';
+import type { PhotoStatus } from './components/Lesson.tsx';
+import type { Turn } from './components/TurnStatus.tsx';
+
+/**
+ * Every line the child reads, in each language the page can show. Only the page follows
+ * this choice: the agent's language is set by CHILD_LANGUAGE on the agent.
+ */
+export interface Copy {
+  /** The language pair on the switch: the child's language / the school's. */
+  pair: string;
+  /** What the switch does, for screen readers. */
+  switchTo: string;
+  greeting: string;
+  lead: string;
+  callFailed: string;
+  talk: string;
+  calling: string;
+  showHomework: string;
+  justTalk: string;
+  tapMic: string;
+  welcomeBack: string;
+  keepGoing: string;
+  photoFailed: string;
+  newPhoto: string;
+  micOff: string;
+  micOn: string;
+  bye: string;
+  tapToHear: string;
+  homeworkAlt: string;
+  turn: Record<Turn, string>;
+  photo: Record<PhotoStatus, string>;
+}
+
+const COPY: Record<ChildLanguage, Copy> = {
+  ru: {
+    pair: 'RU/DE',
+    switchTo: 'Переключить на английский',
+    greeting: 'Привет! Я Оло.',
+    lead: 'Покажи домашку, и мы разберёмся вместе.',
+    callFailed: 'Оло не услышал звонок. Нажми ещё раз!',
+    talk: 'Поговорить с Оло',
+    calling: 'Зовём Оло…',
+    showHomework: 'Показать домашку',
+    justTalk: 'Просто поговорить',
+    tapMic: 'Нажми на микрофон и говори',
+    welcomeBack: 'С возвращением! Нажми кнопку, и продолжим.',
+    keepGoing: 'Продолжить',
+    photoFailed: 'Фото до меня не дошло. Давай отправим ещё раз!',
+    newPhoto: 'Новое фото',
+    micOff: 'Выключить микрофон',
+    micOn: 'Включить микрофон',
+    bye: 'Пока',
+    tapToHear: 'Нажми, чтобы услышать Оло',
+    homeworkAlt: 'Твоя домашка',
+    turn: {
+      listening: 'Я слушаю',
+      thinking: 'Оло думает…',
+      speaking: 'Послушай Оло',
+      looking: 'Смотрю твою домашку…',
+      reconnecting: 'Чиню связь, подожди чуть-чуть…',
+    },
+    photo: {
+      sending: 'Отправляем Оло…',
+      looking: 'Оло смотрит',
+      ready: 'Оло видит твою домашку',
+      blurry: 'Тут темновато. Давай снимем поближе и при свете!',
+    },
+  },
+  en: {
+    pair: 'US/DE',
+    switchTo: 'Switch to Russian',
+    greeting: "Hi! I'm Olo.",
+    lead: "Show me your homework and we'll figure it out together.",
+    callFailed: "Olo couldn't connect. Tap to call Olo again!",
+    talk: 'Talk to Olo',
+    calling: 'Calling Olo…',
+    showHomework: 'Show homework',
+    justTalk: 'Just talk',
+    tapMic: 'Tap the mic to talk',
+    welcomeBack: "You're back! Tap the button and we'll keep going.",
+    keepGoing: 'Keep going',
+    photoFailed: "That photo didn't reach me. Let's try again!",
+    newPhoto: 'New photo',
+    micOff: 'Turn the mic off',
+    micOn: 'Turn the mic on',
+    bye: 'Bye',
+    tapToHear: 'Tap to hear Olo',
+    homeworkAlt: 'Your homework',
+    turn: {
+      listening: "I'm listening",
+      thinking: 'Olo is thinking…',
+      speaking: 'Listen to Olo',
+      looking: 'Looking at your homework…',
+      reconnecting: 'Fixing the radio, wait a bit…',
+    },
+    photo: {
+      sending: 'Sending to Olo…',
+      looking: 'Olo is looking at it',
+      ready: 'Olo sees your homework',
+      blurry: "A bit dark here. Let's take it closer, with light!",
+    },
+  },
+};
+
+const DEFAULT_LANGUAGE: ChildLanguage = 'ru';
+const STORAGE_KEY = 'olo.language';
+
+interface LanguageContext {
+  language: ChildLanguage;
+  copy: Copy;
+  /** Flips between the two language pairs. */
+  toggle: () => void;
+}
+
+const Context = createContext<LanguageContext>({
+  language: DEFAULT_LANGUAGE,
+  copy: COPY[DEFAULT_LANGUAGE],
+  toggle: () => {},
+});
+
+function savedLanguage(): ChildLanguage {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === 'ru' || saved === 'en') return saved;
+  } catch {
+    // Storage can be blocked (private mode); fall back to the default.
+  }
+  return DEFAULT_LANGUAGE;
+}
+
+/** Holds the page language, remembers it in this browser and sets <html lang>. */
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const [language, setLanguage] = useState(savedLanguage);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    try {
+      localStorage.setItem(STORAGE_KEY, language);
+    } catch {
+      // Not remembered; the default comes back on the next visit.
+    }
+  }, [language]);
+
+  const value: LanguageContext = {
+    language,
+    copy: COPY[language],
+    toggle: () => setLanguage((l) => (l === 'ru' ? 'en' : 'ru')),
+  };
+  return <Context.Provider value={value}>{children}</Context.Provider>;
+}
+
+export const useLanguage = () => useContext(Context);
+
+/** The lines of the current page language. */
+export const useCopy = () => useContext(Context).copy;

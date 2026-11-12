@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useCopy } from '../i18n.tsx';
 import { Icon } from './Icon.tsx';
 import { cx } from './cx.ts';
 
@@ -105,11 +106,11 @@ export function Progress({ total, done }: ProgressProps) {
 
 export type PhotoStatus = 'sending' | 'looking' | 'ready' | 'blurry';
 
-const PHOTO: Record<PhotoStatus, { icon: 'up' | 'search' | 'check' | 'bulb'; text: string }> = {
-  sending: { icon: 'up', text: 'Sending to Olo…' },
-  looking: { icon: 'search', text: 'Olo is looking at it' },
-  ready: { icon: 'check', text: 'Olo sees your homework' },
-  blurry: { icon: 'bulb', text: "A bit dark here. Let's take it closer, with light!" },
+const PHOTO_ICON: Record<PhotoStatus, 'up' | 'search' | 'check' | 'bulb'> = {
+  sending: 'up',
+  looking: 'search',
+  ready: 'check',
+  blurry: 'bulb',
 };
 
 export interface HomeworkPhotoProps {
@@ -124,6 +125,7 @@ export interface HomeworkPhotoProps {
 
 /** Thumbnail of the homework photo and what Olo is doing with it. */
 export function HomeworkPhoto({ src, status = 'ready', compact = false, stage = false }: HomeworkPhotoProps) {
+  const copy = useCopy();
   // Width / height of the photo, so the stage frame hugs it and the scan stays on the paper.
   const [ratio, setRatio] = useState(3 / 4);
   if (stage) {
@@ -133,7 +135,7 @@ export function HomeworkPhoto({ src, status = 'ready', compact = false, stage = 
           <div className="olo-photo-thumb" style={{ '--ratio': ratio } as CSSProperties}>
             <img
               src={src}
-              alt="Your homework"
+              alt={copy.homeworkAlt}
               className="olo-photo-img"
               onLoad={(e) => {
                 const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
@@ -145,16 +147,15 @@ export function HomeworkPhoto({ src, status = 'ready', compact = false, stage = 
       </div>
     );
   }
-  const s = PHOTO[status];
   return (
     <div className={cx('olo-photo', `olo-photo-${status}`, compact && 'olo-photo-compact')}>
       <div className="olo-photo-thumb">
-        <img src={src} alt="Your homework" className="olo-photo-img" />
+        <img src={src} alt={copy.homeworkAlt} className="olo-photo-img" />
       </div>
       {!compact && (
         <div className="olo-photo-status">
-          <Icon name={s.icon} size={20} />
-          <span>{s.text}</span>
+          <Icon name={PHOTO_ICON[status]} size={20} />
+          <span>{copy.photo[status]}</span>
         </div>
       )}
     </div>

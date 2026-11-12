@@ -3,6 +3,7 @@ export { Aura, type AuraProps, type AuraTone } from './components/Aura.tsx';
 export { Button, type ButtonProps } from './components/Button.tsx';
 export {
   Composer,
+  LanguageSwitch,
   ReplyChip,
   TopBar,
   type ComposerProps,
@@ -25,6 +26,7 @@ export {
   type WordCardProps,
 } from './components/Lesson.tsx';
 export { Mascot, type MascotProps, type Mood } from './components/Mascot.tsx';
+export { LanguageProvider, useCopy, useLanguage, type Copy } from './i18n.tsx';
 export { TurnStatus, type Turn, type TurnStatusProps } from './components/TurnStatus.tsx';
 export { LoadingScreen, type LoadingScreenProps } from './screens/LoadingScreen.tsx';
 export { SessionScreen, type SessionScreenProps } from './screens/SessionScreen.tsx';

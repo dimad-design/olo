@@ -7,6 +7,7 @@ import { HomeworkPhoto, OloLine, type PhotoStatus } from '../components/Lesson.t
 import { Mascot } from '../components/Mascot.tsx';
 import { TurnStatus, type Turn } from '../components/TurnStatus.tsx';
 import { cx } from '../components/cx.ts';
+import { useCopy } from '../i18n.tsx';
 
 export interface SessionScreenProps {
   /** Whose turn it is; drives Olo's mood and the status pill. */
@@ -51,12 +52,9 @@ export function SessionScreen({
   awaitingContinue = false,
   onContinue,
 }: SessionScreenProps) {
+  const copy = useCopy();
   const listening = turn === 'listening' && micOn;
-  const status = calling
-    ? 'Calling Olo…'
-    : turn === 'listening' && !micOn
-      ? 'Tap the mic to talk'
-      : undefined;
+  const status = calling ? copy.calling : turn === 'listening' && !micOn ? copy.tapMic : undefined;
   const view = usePhotoPlacement(photo, photo !== undefined && photoStatus !== 'ready');
 
   return (
@@ -73,15 +71,15 @@ export function SessionScreen({
             {!awaitingContinue && <TurnStatus turn={turn} text={status} />}
             {view.photo && view.centered && <HomeworkPhoto src={view.photo} status={photoStatus} stage />}
             {/* No transcript of Olo's speech: the child listens instead of reading (child UI guidelines). */}
-            {awaitingContinue && <OloLine>You're back! Tap the button and we'll keep going.</OloLine>}
+            {awaitingContinue && <OloLine>{copy.welcomeBack}</OloLine>}
             {!awaitingContinue && photoFailed && (
-              <OloLine tone="hint">That photo didn't reach me. Let's try again!</OloLine>
+              <OloLine tone="hint">{copy.photoFailed}</OloLine>
             )}
           </div>
           {awaitingContinue ? (
             <div className="olo-actions">
               <Button icon="arrow" block onClick={onContinue} disabled={!onContinue}>
-                {onContinue ? 'Keep going' : 'Calling Olo…'}
+                {onContinue ? copy.keepGoing : copy.calling}
               </Button>
             </div>
           ) : (
@@ -89,7 +87,7 @@ export function SessionScreen({
               listening={listening}
               micOn={micOn}
               onMic={onMic}
-              photoLabel={photo ? 'New photo' : 'Show homework'}
+              photoLabel={photo ? copy.newPhoto : copy.showHomework}
               onPhoto={onPhoto}
             />
           )}
