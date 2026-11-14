@@ -33,6 +33,7 @@ import {
   type PhotoStatus,
   type Turn,
 } from './olo/index.ts';
+import { useWakeLock } from './wakeLock.ts';
 import { GameTiles } from './games/GameTiles.tsx';
 import { GAME_SCREENS, type SubjectGameId } from './games/index.ts';
 
@@ -174,6 +175,8 @@ function Session({ resumed, mode, onEnd }: { resumed: boolean; mode: LessonMode;
   const { state: agentState, agent, agentAttributes } = useVoiceAssistant();
   const { isMicrophoneEnabled, microphoneTrack } = useLocalParticipant();
   const nearby = mode === 'nearby';
+  // In any lesson the child may not touch the phone for minutes; a locked screen ends it.
+  useWakeLock(true);
 
   // Nearby mode (design doc 6.10): the agent says whether the child is talking with Olo. A press
   // opens it on the page at once, before the agent's answer comes back.
