@@ -20,6 +20,7 @@ import dotenv from 'dotenv';
 import {
   ASK_RPC,
   CHILD_LANGUAGES,
+  DEFAULT_LESSON_MODE,
   END_SESSION_RPC,
   IMAGE_BYTE_STREAM_TOPIC,
   type LessonMode,
@@ -118,10 +119,10 @@ const createLLM = () =>
         thinkingConfig: { thinkingLevel: GEMINI_THINKING_LEVEL },
       });
 
-// The page puts the mode in the child's token; a token without one starts the usual lesson.
+// The page puts the mode in the child's token; a token without one gets the default mode.
 const lessonModeOf = (participant: RemoteParticipant): LessonMode => {
   const mode = participant.attributes[MODE_ATTRIBUTE];
-  return isLessonMode(mode) ? mode : 'lesson';
+  return isLessonMode(mode) ? mode : DEFAULT_LESSON_MODE;
 };
 
 export default defineAgent<ProcessData>({

@@ -24,7 +24,7 @@ The LLM is DeepSeek (`deepseek-flash`) by default. Gemini is the fallback: set `
 
 Olo talks to the child in English by default; `CHILD_LANGUAGE=ru` switches him to Russian. Either way the homework words stay German.
 
-The "Olo nearby" mode (design doc 6.10) needs no setting: add `?mode=nearby` to the page URL, for example https://hey-olo.vercel.app/?mode=nearby. Without it the page runs the usual lesson.
+"Olo nearby" (design doc 6.10) is the default mode: https://hey-olo.vercel.app opens it. The lesson Olo leads through the worksheet is `?mode=lesson`. The default lives in `DEFAULT_LESSON_MODE` (`packages/shared`, with a copy in `apps/web/api/token.js`).
 
 ## Local development
 
@@ -120,7 +120,7 @@ If you fall back to Gemini, mind its quota: the free tier allows 20 requests a d
 | Replies take many seconds (Gemini) | agent logs, timestamps | Keep `GEMINI_THINKING_LEVEL=MINIMAL` with `gemini-3.5-flash-lite` |
 | Gemini `429` quota exceeded | agent logs | The free tier allows 20 requests a day per model. Switch `GEMINI_MODEL` to one with quota left (`gemini-3.1-flash-lite` is the backup) and run `lk agent update-secrets --secrets-file .env` |
 | Tutor reacts to other people talking | — | Use a headset in noisy rooms |
-| Nearby mode: "Ask Olo" does nothing, Olo never listens | agent logs: `mode=nearby`, `talk=open reason=button` | No `mode=nearby` line: the URL lacks `?mode=nearby`. No `talk=` lines: the agent runs code older than the nearby mode, redeploy it |
+| Nearby mode: "Ask Olo" does nothing, Olo never listens | agent logs: `mode=nearby`, `talk=open reason=button` | `mode=lesson` instead: the URL has `?mode=lesson`. No `talk=` lines: the agent runs code older than the nearby mode, redeploy it |
 | Nearby mode: Olo answers half a question, or stops listening too soon | agent logs: `talk=closed reason=…`, `latency eou=` | `NEARBY_END_OF_TURN_MS` (end of turn, 1.5 s) in `apps/agent/src/agent.ts`, `TALK_SILENCE_MS` (15 s) in `apps/agent/src/talk.ts` |
 | `lk agent deploy` build fails | `lk agent logs --log-type build` | Check `pnpm-lock.yaml` is committed and up to date (`pnpm install`) |
 

@@ -17,6 +17,7 @@ import {
   IMAGE_BYTE_STREAM_TOPIC,
   RESUME_SESSION_RPC,
   TALK_ATTRIBUTE,
+  DEFAULT_LESSON_MODE,
   type LessonMode,
   type TokenRequest,
   type TokenResponse,
@@ -49,10 +50,10 @@ interface ActiveSession {
   resumed: boolean;
 }
 
-// ?mode=nearby starts the "Olo nearby" lesson (design doc 6.10); without it, the usual one.
+// A link without ?mode= starts "Olo nearby" (design doc 6.10); ?mode=lesson the lesson Olo leads.
 function requestedMode(): LessonMode {
   const mode = new URLSearchParams(window.location.search).get('mode');
-  return isLessonMode(mode) ? mode : 'lesson';
+  return isLessonMode(mode) ? mode : DEFAULT_LESSON_MODE;
 }
 
 function loadSavedSession(): ActiveSession | null {
@@ -60,8 +61,9 @@ function loadSavedSession(): ActiveSession | null {
     const raw = sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const connection = JSON.parse(raw) as TokenResponse;
-    // The link decides the mode: a lesson saved in another one (or before modes existed) is left
-    // behind, and the start screen begins a new one. The agent ends the old room on its own.
+    // The link decides the mode: a lesson saved in another one is left behind, and the start screen
+    // begins a new one; the agent ends the old room on its own. A lesson saved before modes existed
+    // was a usual lesson.
     if ((connection.mode ?? 'lesson') !== requestedMode()) throw new Error('saved lesson has another mode');
     const payload = connection.participantToken.split('.')[1] ?? '';
     const { exp } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as {

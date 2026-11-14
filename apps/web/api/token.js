@@ -8,6 +8,7 @@ import { AccessToken, RoomConfiguration } from 'livekit-server-sdk';
 // TypeScript-only package.
 const REJOIN_GRACE_SECONDS = 60;
 const LESSON_MODES = ['lesson', 'nearby'];
+const DEFAULT_LESSON_MODE = 'nearby';
 const MODE_ATTRIBUTE = 'olo.mode';
 
 /**
@@ -22,7 +23,7 @@ async function requestedMode(request) {
   } catch {
     // No body or not JSON: an older page.
   }
-  return 'lesson';
+  return DEFAULT_LESSON_MODE;
 }
 
 /**

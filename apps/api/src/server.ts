@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import express from 'express';
 import { AccessToken, RoomConfiguration } from 'livekit-server-sdk';
 import {
+  DEFAULT_LESSON_MODE,
   MODE_ATTRIBUTE,
   REJOIN_GRACE_SECONDS,
   type TokenRequest,
@@ -30,7 +31,7 @@ app.get('/health', (_req, res) => {
 
 app.post('/api/token', async (req, res) => {
   const requested = (req.body as TokenRequest | undefined)?.mode;
-  const mode = isLessonMode(requested) ? requested : 'lesson';
+  const mode = isLessonMode(requested) ? requested : DEFAULT_LESSON_MODE;
   const roomName = `tutor-${randomUUID().slice(0, 8)}`;
   const identity = `child-${randomUUID().slice(0, 8)}`;
 

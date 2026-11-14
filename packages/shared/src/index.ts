@@ -26,6 +26,10 @@ export type LessonMode = (typeof LESSON_MODES)[number];
 export const isLessonMode = (value: unknown): value is LessonMode =>
   (LESSON_MODES as readonly unknown[]).includes(value);
 
+/** The mode of a link without ?mode= (since 14 November): Olo nearby. ?mode=lesson is the old one.
+ * apps/web/api/token.js keeps its own copy of this value. */
+export const DEFAULT_LESSON_MODE: LessonMode = 'nearby';
+
 // Attribute on the child's participant, set from the token, that tells the agent the mode.
 // apps/web/api/token.js keeps its own copy of this value.
 export const MODE_ATTRIBUTE = 'olo.mode';
@@ -51,7 +55,7 @@ export const TALK_ATTRIBUTE = 'olo.talk';
 
 /** Body of POST /api/token. */
 export interface TokenRequest {
-  /** Anything else, or none, starts a "lesson". */
+  /** Anything else, or none, starts DEFAULT_LESSON_MODE. */
   mode?: LessonMode;
 }
 
