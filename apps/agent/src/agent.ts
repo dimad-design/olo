@@ -18,6 +18,7 @@ import { ThinkingLevel } from '@google/genai';
 import { type ByteStreamReader, ParticipantKind, type RemoteParticipant, RoomEvent } from '@livekit/rtc-node';
 import dotenv from 'dotenv';
 import {
+  ASK_RPC,
   CHILD_LANGUAGES,
   END_SESSION_RPC,
   IMAGE_BYTE_STREAM_TOPIC,
@@ -25,10 +26,13 @@ import {
   MODE_ATTRIBUTE,
   REJOIN_GRACE_SECONDS,
   RESUME_SESSION_RPC,
+  TALK_ATTRIBUTE,
+  type TalkState,
   isChildLanguage,
   isLessonMode,
   tutorPrompts,
 } from '@tutor/shared';
+import { Talk } from './talk.ts';
 import { Tutor } from './tutor.ts';
 
 dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), quiet: true });
@@ -85,6 +89,10 @@ const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 // Repeated STT errors would otherwise make Olo apologise over and over.
 const APOLOGY_COOLDOWN_MS = 5000;
 
+// Nearby mode: silence before the child's turn ends (the default is 500 ms). A child who asks
+// in the middle of their own work pauses to think, and Olo must not answer half a question.
+const NEARBY_END_OF_TURN_MS = 1500;
+
 type ProcessData = { vad: VAD };
 
 // DeepSeek thinks before answering by default, which delays the first spoken word by seconds,
@@ -126,6 +134,20 @@ export default defineAgent<ProcessData>({
     const mode = lessonModeOf(await ctx.waitForParticipant());
     console.log(`mode=${mode}`);
     const prompts = tutorPrompts(CHILD_LANGUAGE, mode);
+    const localParticipant = ctx.room.localParticipant!;
+
+    // Nearby mode: Olo answers only while the child talks with him (design doc 6.10). The page
+    // reads the state from his attribute and keeps the mic on only while it is open.
+    const publishTalk = (state: TalkState) =>
+      localParticipant.setAttributes({ [TALK_ATTRIBUTE]: state }).catch((e) => console.error('Could not publish the talk state', e));
+    const talk =
+      mode === 'nearby'
+        ? new Talk((state, reason) => {
+            console.log(`talk=${state} reason=${reason}`);
+            void publishTalk(state);
+          })
+        : undefined;
+    if (talk) void publishTalk('closed');
 
     const session = new voice.AgentSession({
       vad: ctx.proc.userData.vad,
@@ -154,10 +176,22 @@ export default defineAgent<ProcessData>({
       }),
       // A wordless bump while Olo is speaking is not an interruption. One word
       // ("yes", "der") still cuts him off.
-      turnHandling: { interruption: { minWords: 1 } },
+      turnHandling: {
+        interruption: { minWords: 1 },
+        ...(talk ? { endpointing: { minDelay: NEARBY_END_OF_TURN_MS } } : {}),
+      },
     });
 
-    const tutor = new Tutor(prompts.instructions, mode);
+    const tutor = new Tutor(prompts.instructions, { mode, talk });
+
+    if (talk) {
+      session.on(voice.AgentSessionEventTypes.AgentStateChanged, ({ newState }) => {
+        talk.oloBusy(newState === 'thinking' || newState === 'speaking');
+      });
+      session.on(voice.AgentSessionEventTypes.UserStateChanged, ({ newState }) => {
+        talk.childSpeaking(newState === 'speaking');
+      });
+    }
 
     // "End of the child's phrase → start of the reply" (design doc, section 9) is the sum of
     // eou + llm_ttft + tts_ttfb for one turn.
@@ -245,7 +279,6 @@ export default defineAgent<ProcessData>({
       outputOptions: { queueSizeMs: 1000 },
     });
 
-    const localParticipant = ctx.room.localParticipant!;
     localParticipant.registerRpcMethod(END_SESSION_RPC, async () => {
       // Reply first; deleting the room right away would fail the caller's RPC.
       setTimeout(() => void endSession('child left'), 100);
@@ -256,7 +289,16 @@ export default defineAgent<ProcessData>({
       session.generateReply({ instructions: prompts.welcomeBack });
       return 'ok';
     });
-
+    // Nearby mode: pressing "Ask Olo" is never wrong. It opens the talk, and if Olo is speaking,
+    // he stops and listens.
+    localParticipant.registerRpcMethod(ASK_RPC, async () => {
+      if (!talk) return 'not in nearby mode';
+      talk.open('button');
+      try {
+        session.interrupt().await.catch(() => {});
+      } catch {}
+      return 'ok';
+    });
     // The page sends the homework photo as a byte stream (design doc 6.3). It goes into the
     // chat context as an image, so it stays visible to the LLM for the rest of the session.
     const receivePhoto = async (reader: ByteStreamReader) => {
@@ -269,6 +311,8 @@ export default defineAgent<ProcessData>({
       const chatCtx = tutor.chatCtx.copy();
       chatCtx.addMessage({ role: 'user', content: [llm.createImageContent({ image })] });
       await tutor.updateChatCtx(chatCtx);
+      // Sending a photo is asking Olo, so it opens the talk.
+      talk?.open('photo');
       // A new photo takes over from whatever Olo was saying.
       try {
         session.interrupt().await.catch(() => {});
@@ -281,7 +325,10 @@ export default defineAgent<ProcessData>({
       receivePhoto(reader).catch((e) => console.error('Could not read the homework photo', e));
     });
 
-    ctx.addShutdownCallback(async () => clearTimeout(rejoinTimer));
+    ctx.addShutdownCallback(async () => {
+      clearTimeout(rejoinTimer);
+      talk?.dispose();
+    });
 
     session.generateReply({ instructions: prompts.greeting });
   },

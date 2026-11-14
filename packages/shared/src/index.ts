@@ -39,6 +39,15 @@ export const REJOIN_GRACE_SECONDS = 60;
 // RPC methods the page calls on the agent.
 export const END_SESSION_RPC = 'tutor.end';
 export const RESUME_SESSION_RPC = 'tutor.resume';
+/** Nearby mode: the child pressed "Ask Olo". Olo stops talking, if he is, and listens. */
+export const ASK_RPC = 'tutor.ask';
+
+/**
+ * Nearby mode: whether the child is talking with Olo ("open") or working alone ("closed"). The
+ * agent publishes it in this attribute; the page keeps the microphone on only while it is open.
+ */
+export type TalkState = 'open' | 'closed';
+export const TALK_ATTRIBUTE = 'olo.talk';
 
 /** Body of POST /api/token. */
 export interface TokenRequest {
