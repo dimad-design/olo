@@ -32,6 +32,10 @@ export interface Copy {
   /** Nearby mode: the button the child presses to talk to Olo. Olo names it the same way
    * (askButton in packages/shared/src/prompt.ts). */
   ask: string;
+  /** Nearby mode: what the same button says while Olo listens, thinks and speaks. */
+  askListening: string;
+  askThinking: string;
+  askSpeaking: string;
   /** Nearby mode: the small photo button next to it. */
   photoShort: string;
   /** Nearby mode: the calm line while Olo waits beside the child. */
@@ -62,6 +66,9 @@ const COPY: Record<ChildLanguage, Copy> = {
     tapToHear: 'Нажми, чтобы услышать Оло',
     homeworkAlt: 'Твоя домашка',
     ask: 'Спросить Оло',
+    askListening: 'Слушаю…',
+    askThinking: 'Думаю…',
+    askSpeaking: 'Оло говорит',
     photoShort: 'Фото',
     nearbyRest: 'Я рядом. Нажми, если нужна помощь',
     turn: {
@@ -99,6 +106,9 @@ const COPY: Record<ChildLanguage, Copy> = {
     tapToHear: 'Tap to hear Olo',
     homeworkAlt: 'Your homework',
     ask: 'Ask Olo',
+    askListening: 'Listening…',
+    askThinking: 'Thinking…',
+    askSpeaking: 'Olo is talking',
     photoShort: 'Photo',
     nearbyRest: "I'm right here. Tap if you need help",
     turn: {

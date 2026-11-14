@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { VoiceBeam } from 'voice-glow';
 import { Aura } from '../components/Aura.tsx';
 import { Button } from '../components/Button.tsx';
 import { AskBar, Composer, TopBar, type AskState } from '../components/Controls.tsx';
@@ -41,8 +42,8 @@ export interface SessionScreenProps {
    */
   nearby?: {
     state: AskState;
-    /** 0 to 1: how loud the child is now. */
-    level: number;
+    /** The child's microphone, for the glow that rises from the bottom edge while Olo listens. */
+    stream?: MediaStream | null;
     /** Olo is explaining the button: it pulses. */
     hint: boolean;
     onAsk: () => void;
@@ -71,10 +72,11 @@ export function SessionScreen({
   const status = calling ? copy.calling : !nearby && turn === 'listening' && !micOn ? copy.tapMic : undefined;
   const resting = nearby?.state === 'rest' && turn === 'listening' && !calling && !awaitingContinue;
   const view = usePhotoPlacement(photo, photo !== undefined && photoStatus !== 'ready');
+  // In the nearby mode the button says whether Olo listens, thinks or speaks; the pill near Olo
+  // stays only for the photo scan and a lost connection.
+  const showTurn = !awaitingContinue && (!nearby || calling || turn === 'looking' || turn === 'reconnecting');
 
-  return (
-    <main className="olo-screen">
-      <Aura tone="focus">
+  const content = (
         <div className="olo-screen-inner olo-session">
           <TopBar
             left={view.photo && !view.centered && <HomeworkPhoto src={view.photo} status={photoStatus} compact />}
@@ -92,7 +94,7 @@ export function SessionScreen({
                 {copy.nearbyRest}
               </p>
             ) : (
-              !awaitingContinue && <TurnStatus turn={turn} text={status} />
+              showTurn && <TurnStatus turn={turn} text={status} />
             )}
             {view.photo && view.centered && <HomeworkPhoto src={view.photo} status={photoStatus} stage />}
             {/* No transcript of Olo's speech: the child listens instead of reading (child UI guidelines). */}
@@ -108,7 +110,7 @@ export function SessionScreen({
               </Button>
             </div>
           ) : nearby ? (
-            <AskBar state={nearby.state} level={nearby.level} hint={nearby.hint} onAsk={nearby.onAsk} onPhoto={onPhoto} />
+            <AskBar state={nearby.state} hint={nearby.hint} onAsk={nearby.onAsk} onPhoto={onPhoto} />
           ) : (
             <Composer
               listening={listening}
@@ -119,10 +121,38 @@ export function SessionScreen({
             />
           )}
         </div>
+  );
+
+  return (
+    <main className="olo-screen">
+      <Aura tone="focus">
+        {nearby ? (
+          // A colourful glow rises from the bottom edge while Olo listens and grows with the
+          // child's voice; it fades out as soon as he stops listening.
+          <VoiceBeam
+            className="olo-voice"
+            type="mobile"
+            theme="light"
+            active={nearby.state === 'listening'}
+            stream={nearby.stream ?? null}
+            colors={VOICE_COLORS}
+            // On the light screen the default resting glow is barely there; while Olo listens it
+            // should show even before the first word.
+            idle={VOICE_IDLE}
+          >
+            {content}
+          </VoiceBeam>
+        ) : (
+          content
+        )}
       </Aura>
     </main>
   );
 }
+
+// Olo's palette for the glow: the centre lobe, then pairs outward.
+const VOICE_IDLE = 0.55;
+const VOICE_COLORS = ['#5b5bf0', '#ff8fb8', '#7ec4ff', '#ffb27a', '#b9a8ff', '#ffd36b', '#8fd8ff'];
 
 interface PhotoPlacement {
   photo?: string;

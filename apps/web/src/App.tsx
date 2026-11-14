@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   LiveKitRoom,
   RoomAudioRenderer,
@@ -6,11 +6,11 @@ import {
   useConnectionState,
   useLocalParticipant,
   useRoomContext,
-  useTrackVolume,
   useVoiceAssistant,
   type AgentState,
 } from '@livekit/components-react';
-import { ConnectionState, DisconnectReason, type LocalAudioTrack } from 'livekit-client';
+import { ConnectionState, DisconnectReason } from 'livekit-client';
+import { getAudioContext } from 'voice-glow';
 import {
   ASK_RPC,
   END_SESSION_RPC,
@@ -203,15 +203,20 @@ function Session({ resumed, mode, onEnd }: { resumed: boolean; mode: LessonMode;
     });
   }, [nearby, talkOpen, isMicrophoneEnabled, connectionState, room]);
 
-  const volume = useTrackVolume(talkOpen ? (microphoneTrack?.track as LocalAudioTrack | undefined) : undefined);
+  // What the ask button says. Olo answering wins over an open talk: the child sees him speak.
   const askState: AskState =
-    agentState === 'thinking' || agentState === 'speaking' ? 'busy' : talkOpen ? 'open' : 'rest';
+    agentState === 'speaking' ? 'speaking' : agentState === 'thinking' ? 'thinking' : talkOpen ? 'listening' : 'rest';
+  // The glow listens to the same mic track LiveKit sends; a muted track is silence to it.
+  const micMediaTrack = microphoneTrack?.track?.mediaStreamTrack;
+  const micStream = useMemo(() => (micMediaTrack ? new MediaStream([micMediaTrack]) : null), [micMediaTrack]);
 
   // After the first photo Olo explains the button; it pulses while he says it.
   const [hint, setHint] = useState<'before' | 'waiting' | 'showing' | 'done'>('before');
 
   async function ask() {
     playAskSound();
+    // Safari starts audio only inside a press, so the glow's audio is woken up here.
+    void getAudioContext()?.resume();
     setAsking(true);
     if (!agent) return;
     try {
@@ -331,7 +336,7 @@ function Session({ resumed, mode, onEnd }: { resumed: boolean; mode: LessonMode;
       onContinue={agent ? continueSession : undefined}
       nearby={
         nearby
-          ? { state: askState, level: Math.min(1, volume * VOLUME_TO_WAVES), hint: hint === 'showing', onAsk: ask }
+          ? { state: askState, hint: hint === 'showing', onAsk: ask, stream: micStream }
           : undefined
       }
     />
@@ -340,8 +345,6 @@ function Session({ resumed, mode, onEnd }: { resumed: boolean; mode: LessonMode;
 
 // Nearby mode: how long a press keeps the mic on if the agent never opens the talk.
 const ASK_TIMEOUT_MS = 5000;
-// useTrackVolume is quiet for speech; this makes a normal voice fill most of the waves.
-const VOLUME_TO_WAVES = 2.5;
 
 // Long side of the photo sent to the agent: enough to read homework, small enough to send fast.
 const PHOTO_MAX_SIDE = 1280;

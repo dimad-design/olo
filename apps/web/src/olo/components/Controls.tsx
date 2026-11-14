@@ -2,7 +2,6 @@ import {
   useRef,
   type ButtonHTMLAttributes,
   type ChangeEvent,
-  type CSSProperties,
   type MouseEvent,
   type ReactNode,
 } from 'react';
@@ -78,15 +77,14 @@ export function Composer({
 }
 
 /**
- * Nearby mode, what the ask button shows. rest: Olo waits beside the child and the mic is off.
- * open: Olo listens. busy: Olo thinks or speaks; pressing still works and stops him.
+ * Nearby mode, what the ask button shows and says. rest: Olo waits beside the child and the mic
+ * is off. listening: Olo hears the child. thinking, speaking: Olo answers; pressing still works
+ * and stops him.
  */
-export type AskState = 'rest' | 'open' | 'busy';
+export type AskState = 'rest' | 'listening' | 'thinking' | 'speaking';
 
 export interface AskBarProps {
   state: AskState;
-  /** 0 to 1: how loud the child is now. Drives the waves around the button while it is open. */
-  level?: number;
   /** Pulses the button so the child sees where it is, while Olo explains it. */
   hint?: boolean;
   onAsk?: () => void;
@@ -94,13 +92,28 @@ export interface AskBarProps {
   onPhoto?: (photo: File) => void;
 }
 
+/** Live voice bars on the button while Olo listens. */
+function VoiceBars() {
+  return (
+    <span className="olo-ask-bars" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
 /**
  * Bottom of a nearby lesson: one big "Ask Olo" button, always in the same place and always meaning
- * "press and talk", and a small photo button. Pressing is never wrong, so there is no other button.
+ * "press and talk", and a small photo button. The button itself says what is happening, in words,
+ * an icon and its colour, because that is where the child looks and where the finger is.
  */
-export function AskBar({ state, level = 0, hint = false, onAsk, onPhoto }: AskBarProps) {
+export function AskBar({ state, hint = false, onAsk, onPhoto }: AskBarProps) {
   const copy = useCopy();
   const picker = useRef<HTMLInputElement>(null);
+  const label = { rest: copy.ask, listening: copy.askListening, thinking: copy.askThinking, speaking: copy.askSpeaking }[state];
+  const icon: IconName | null = { rest: 'mic' as const, listening: null, thinking: 'dots' as const, speaking: 'sound' as const }[state];
 
   function picked(e: ChangeEvent<HTMLInputElement>) {
     const photo = e.target.files?.[0];
@@ -115,23 +128,21 @@ export function AskBar({ state, level = 0, hint = false, onAsk, onPhoto }: AskBa
   };
 
   return (
-    <div
-      className={cx('olo-ask', `is-${state}`, hint && 'is-hinting')}
-      style={{ '--level': state === 'open' ? level : 0 } as CSSProperties}
-    >
+    <div className={cx('olo-ask', hint && 'is-hinting')}>
       <input ref={picker} type="file" accept="image/*" hidden onChange={picked} />
-      <div className="olo-ask-main">
-        <span className="olo-ask-waves" aria-hidden="true" />
-        <button
-          type="button"
-          className="olo-btn olo-btn-primary olo-btn-lg olo-btn-block olo-ask-btn"
-          onPointerDown={() => onAsk?.()}
-          onClick={keyboardAsk}
-        >
-          <Icon name="mic" size={24} />
-          <span>{copy.ask}</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        className={cx('olo-btn olo-btn-lg olo-ask-btn', `is-${state}`)}
+        aria-label={copy.ask}
+        onPointerDown={() => onAsk?.()}
+        onClick={keyboardAsk}
+      >
+        {/* A new key per state replays the enter animation, so each change of words is seen. */}
+        <span key={state} className="olo-ask-face" aria-live="polite">
+          {icon ? <Icon name={icon} size={24} /> : <VoiceBars />}
+          <span>{label}</span>
+        </span>
+      </button>
       <Button variant="glass" icon="camera" className="olo-ask-photo" onClick={() => picker.current?.click()} disabled={!onPhoto}>
         {copy.photoShort}
       </Button>
