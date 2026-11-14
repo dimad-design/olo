@@ -8,6 +8,11 @@ export type Answer = 'try' | 'correct' | 'other';
 export interface Label {
   item: string;
   answer: Answer;
+  /**
+   * Nearby mode: Olo asked the child something and waits for the answer (true), or he handed the
+   * work back (false). Missing when the label has no "wait" or it is not yes or no.
+   */
+  wait?: boolean;
 }
 
 /** Tries on one item before Olo may solve it together with the child (step 6 of the hint ladder). */
@@ -18,11 +23,18 @@ export const MAX_LABEL_LENGTH = 200;
 
 const ANSWERS: readonly string[] = ['try', 'correct', 'other'] satisfies Answer[];
 
-/** Reads "item: NAME; answer: KIND". A KIND other than the three words counts as "other". */
+/**
+ * Reads "item: NAME; answer: KIND", and "; wait: yes|no" in the nearby mode. A KIND other than
+ * the three words counts as "other".
+ */
 function parseLabel(inner: string): Label | undefined {
   const item = /item:\s*([^;]*)/i.exec(inner)?.[1]?.trim() ?? '';
+  if (!item) return undefined;
   const kind = /answer:\s*([^;]*)/i.exec(inner)?.[1]?.trim().toLowerCase() ?? '';
-  return item ? { item, answer: (ANSWERS.includes(kind) ? kind : 'other') as Answer } : undefined;
+  const label: Label = { item, answer: (ANSWERS.includes(kind) ? kind : 'other') as Answer };
+  const wait = /wait:\s*([^;]*)/i.exec(inner)?.[1]?.trim().toLowerCase();
+  if (wait === 'yes' || wait === 'no') label.wait = wait === 'yes';
+  return label;
 }
 
 /**
@@ -92,6 +104,12 @@ const itemKey = (item: string) => item.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,
 export class TryCounter {
   #tries = new Map<string, number>();
   #item: string | undefined;
+  // Nearby mode: the label also says whether Olo waits for the child.
+  readonly #askWait: boolean;
+
+  constructor({ askWait = false }: { askWait?: boolean } = {}) {
+    this.#askWait = askWait;
+  }
 
   /** Takes the label of a reply Olo just gave. */
   record({ item, answer }: Label): void {
@@ -109,8 +127,8 @@ export class TryCounter {
   /** The lesson state Olo gets right before the child's new message. */
   note(): string {
     // Read last before the reply, so the model keeps to the label and to spoken words.
-    const reminder =
-      ' Start your reply with [[item: NAME; answer: try, correct or other]], then plain spoken words with numbers as words.';
+    const wait = this.#askWait ? '; wait: yes or no' : '';
+    const reminder = ` Start your reply with [[item: NAME; answer: try, correct or other${wait}]], then plain spoken words with numbers as words.`;
     return this.#state() + reminder;
   }
 

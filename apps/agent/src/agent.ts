@@ -48,7 +48,6 @@ if (!isChildLanguage(CHILD_LANGUAGE)) {
   console.error(`Unknown CHILD_LANGUAGE "${CHILD_LANGUAGE}" (use ${CHILD_LANGUAGES.join(' or ')})`);
   process.exit(1);
 }
-const PROMPTS = tutorPrompts(CHILD_LANGUAGE);
 
 // Required so the agent never falls back to LiveKit Inference, whose free-plan credit is tiny.
 const missingKeys = [LLM_KEYS[LLM_PROVIDER], 'ELEVEN_API_KEY'].filter((key) => !env[key]);
@@ -126,6 +125,7 @@ export default defineAgent<ProcessData>({
     await ctx.connect();
     const mode = lessonModeOf(await ctx.waitForParticipant());
     console.log(`mode=${mode}`);
+    const prompts = tutorPrompts(CHILD_LANGUAGE, mode);
 
     const session = new voice.AgentSession({
       vad: ctx.proc.userData.vad,
@@ -157,7 +157,7 @@ export default defineAgent<ProcessData>({
       turnHandling: { interruption: { minWords: 1 } },
     });
 
-    const tutor = new Tutor(PROMPTS.instructions);
+    const tutor = new Tutor(prompts.instructions, mode);
 
     // "End of the child's phrase → start of the reply" (design doc, section 9) is the sum of
     // eou + llm_ttft + tts_ttfb for one turn.
@@ -184,7 +184,7 @@ export default defineAgent<ProcessData>({
       if (Date.now() - lastApology < APOLOGY_COOLDOWN_MS) return;
       lastApology = Date.now();
       try {
-        session.say(PROMPTS.apology);
+        session.say(prompts.apology);
       } catch {
         // The session is already closing.
       }
@@ -253,7 +253,7 @@ export default defineAgent<ProcessData>({
     });
     localParticipant.registerRpcMethod(RESUME_SESSION_RPC, async () => {
       clearTimeout(rejoinTimer);
-      session.generateReply({ instructions: PROMPTS.welcomeBack });
+      session.generateReply({ instructions: prompts.welcomeBack });
       return 'ok';
     });
 
@@ -273,7 +273,7 @@ export default defineAgent<ProcessData>({
       try {
         session.interrupt().await.catch(() => {});
       } catch {}
-      session.generateReply({ instructions: PROMPTS.photo });
+      session.generateReply({ instructions: prompts.photo });
     };
     ctx.room.registerByteStreamHandler(IMAGE_BYTE_STREAM_TOPIC, (reader, { identity }) => {
       const sender = ctx.room.remoteParticipants.get(identity);
@@ -283,7 +283,7 @@ export default defineAgent<ProcessData>({
 
     ctx.addShutdownCallback(async () => clearTimeout(rejoinTimer));
 
-    session.generateReply({ instructions: PROMPTS.greeting });
+    session.generateReply({ instructions: prompts.greeting });
   },
 });
 

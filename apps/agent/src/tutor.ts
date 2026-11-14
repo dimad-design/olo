@@ -1,14 +1,15 @@
 import { llm, toStream, voice } from '@livekit/agents';
-import { LabelStripper, TryCounter } from '@tutor/shared';
+import { LabelStripper, type LessonMode, TryCounter } from '@tutor/shared';
 
 /** Olo: the tutor agent of a lesson. */
 export class Tutor extends voice.Agent {
   // The model gave the answer too early when it had to count the child's tries itself, so code
   // counts them per item from a label the model puts on each reply (design doc 6.5).
-  readonly tries = new TryCounter();
+  readonly tries: TryCounter;
 
-  constructor(instructions: string) {
+  constructor(instructions: string, mode: LessonMode = 'lesson') {
     super({ instructions });
+    this.tries = new TryCounter({ askWait: mode === 'nearby' });
   }
 
   // A noise burst can close a turn with no words. Starting the language model
@@ -41,7 +42,8 @@ export class Tutor extends voice.Agent {
       if (recorded || !labels.label) return;
       recorded = true;
       this.tries.record(labels.label);
-      console.log(`tries item="${labels.label.item}" answer=${labels.label.answer} count=${this.tries.tries}`);
+      const { item, answer, wait } = labels.label;
+      console.log(`tries item="${item}" answer=${answer}${wait === undefined ? '' : ` wait=${wait}`} count=${this.tries.tries}`);
     };
     for await (const chunk of stream) {
       const text = typeof chunk === 'string' ? chunk : chunk.delta?.content;
