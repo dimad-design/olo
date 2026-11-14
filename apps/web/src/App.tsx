@@ -60,6 +60,9 @@ function loadSavedSession(): ActiveSession | null {
     const raw = sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const connection = JSON.parse(raw) as TokenResponse;
+    // The link decides the mode: a lesson saved in another one (or before modes existed) is left
+    // behind, and the start screen begins a new one. The agent ends the old room on its own.
+    if ((connection.mode ?? 'lesson') !== requestedMode()) throw new Error('saved lesson has another mode');
     const payload = connection.participantToken.split('.')[1] ?? '';
     const { exp } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as {
       exp?: number;
