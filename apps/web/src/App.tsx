@@ -14,7 +14,10 @@ import {
   END_SESSION_RPC,
   IMAGE_BYTE_STREAM_TOPIC,
   RESUME_SESSION_RPC,
+  type LessonMode,
+  type TokenRequest,
   type TokenResponse,
+  isLessonMode,
 } from '@tutor/shared';
 import {
   LanguageProvider,
@@ -38,6 +41,12 @@ interface ActiveSession {
   connection: TokenResponse;
   /** Restored from storage after a reload, as opposed to started with the Start button. */
   resumed: boolean;
+}
+
+// ?mode=nearby starts the "Olo nearby" lesson (design doc 6.10); without it, the usual one.
+function requestedMode(): LessonMode {
+  const mode = new URLSearchParams(window.location.search).get('mode');
+  return isLessonMode(mode) ? mode : 'lesson';
 }
 
 function loadSavedSession(): ActiveSession | null {
@@ -78,7 +87,12 @@ function Tutor() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/token', { method: 'POST' });
+      const request: TokenRequest = { mode: requestedMode() };
+      const res = await fetch('/api/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+      });
       if (!res.ok) throw new Error(`Token request failed (${res.status})`);
       const connection = (await res.json()) as TokenResponse;
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(connection));

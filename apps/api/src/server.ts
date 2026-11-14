@@ -3,7 +3,13 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express from 'express';
 import { AccessToken, RoomConfiguration } from 'livekit-server-sdk';
-import { REJOIN_GRACE_SECONDS, type TokenResponse } from '@tutor/shared';
+import {
+  MODE_ATTRIBUTE,
+  REJOIN_GRACE_SECONDS,
+  type TokenRequest,
+  type TokenResponse,
+  isLessonMode,
+} from '@tutor/shared';
 
 dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), quiet: true });
 
@@ -22,13 +28,17 @@ app.get('/health', (_req, res) => {
   res.json({ ok: true });
 });
 
-app.post('/api/token', async (_req, res) => {
+app.post('/api/token', async (req, res) => {
+  const requested = (req.body as TokenRequest | undefined)?.mode;
+  const mode = isLessonMode(requested) ? requested : 'lesson';
   const roomName = `tutor-${randomUUID().slice(0, 8)}`;
   const identity = `child-${randomUUID().slice(0, 8)}`;
 
   const token = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, {
     identity,
     ttl: '1h',
+    // The agent reads the mode from the child's attributes when the child joins.
+    attributes: { [MODE_ATTRIBUTE]: mode },
   });
   token.addGrant({
     room: roomName,
@@ -44,6 +54,7 @@ app.post('/api/token', async (_req, res) => {
     serverUrl: LIVEKIT_URL,
     roomName,
     participantToken: await token.toJwt(),
+    mode,
   };
   res.json(body);
 });

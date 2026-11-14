@@ -21,9 +21,12 @@ import {
   CHILD_LANGUAGES,
   END_SESSION_RPC,
   IMAGE_BYTE_STREAM_TOPIC,
+  type LessonMode,
+  MODE_ATTRIBUTE,
   REJOIN_GRACE_SECONDS,
   RESUME_SESSION_RPC,
   isChildLanguage,
+  isLessonMode,
   tutorPrompts,
 } from '@tutor/shared';
 import { Tutor } from './tutor.ts';
@@ -108,11 +111,22 @@ const createLLM = () =>
         thinkingConfig: { thinkingLevel: GEMINI_THINKING_LEVEL },
       });
 
+// The page puts the mode in the child's token; a token without one starts the usual lesson.
+const lessonModeOf = (participant: RemoteParticipant): LessonMode => {
+  const mode = participant.attributes[MODE_ATTRIBUTE];
+  return isLessonMode(mode) ? mode : 'lesson';
+};
+
 export default defineAgent<ProcessData>({
   prewarm: async (proc: JobProcess<ProcessData>) => {
     proc.userData.vad = await silero.VAD.load();
   },
   entry: async (ctx: JobContext<ProcessData>) => {
+    // Join first: the session is set up for the mode in the child's token.
+    await ctx.connect();
+    const mode = lessonModeOf(await ctx.waitForParticipant());
+    console.log(`mode=${mode}`);
+
     const session = new voice.AgentSession({
       vad: ctx.proc.userData.vad,
       stt: new elevenlabs.STT({
@@ -230,7 +244,6 @@ export default defineAgent<ProcessData>({
       // drops the overflow, which is a hole in the same sentence.
       outputOptions: { queueSizeMs: 1000 },
     });
-    await ctx.connect();
 
     const localParticipant = ctx.room.localParticipant!;
     localParticipant.registerRpcMethod(END_SESSION_RPC, async () => {

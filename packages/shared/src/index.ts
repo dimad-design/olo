@@ -16,6 +16,20 @@ export type ChildLanguage = (typeof CHILD_LANGUAGES)[number];
 export const isChildLanguage = (value: string): value is ChildLanguage =>
   (CHILD_LANGUAGES as readonly string[]).includes(value);
 
+/**
+ * How Olo runs a lesson. "lesson": he leads through the worksheet, item by item. "nearby": he
+ * says what he sees on the photo, then waits until the child asks (design doc 6.10).
+ */
+export const LESSON_MODES = ['lesson', 'nearby'] as const;
+export type LessonMode = (typeof LESSON_MODES)[number];
+
+export const isLessonMode = (value: unknown): value is LessonMode =>
+  (LESSON_MODES as readonly unknown[]).includes(value);
+
+// Attribute on the child's participant, set from the token, that tells the agent the mode.
+// apps/web/api/token.js keeps its own copy of this value.
+export const MODE_ATTRIBUTE = 'olo.mode';
+
 export const IMAGE_BYTE_STREAM_TOPIC = 'images';
 
 // How long the agent keeps a session alive for a child who disconnected (reload, app switch).
@@ -26,8 +40,16 @@ export const REJOIN_GRACE_SECONDS = 60;
 export const END_SESSION_RPC = 'tutor.end';
 export const RESUME_SESSION_RPC = 'tutor.resume';
 
+/** Body of POST /api/token. */
+export interface TokenRequest {
+  /** Anything else, or none, starts a "lesson". */
+  mode?: LessonMode;
+}
+
 export interface TokenResponse {
   serverUrl: string;
   roomName: string;
   participantToken: string;
+  /** The mode put in the token, so a reloaded page shows the lesson the agent runs. */
+  mode: LessonMode;
 }

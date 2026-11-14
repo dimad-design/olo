@@ -7,20 +7,43 @@ import { AccessToken, RoomConfiguration } from 'livekit-server-sdk';
 // Keep in sync with @tutor/shared; this file must not import runtime values from that
 // TypeScript-only package.
 const REJOIN_GRACE_SECONDS = 60;
+const LESSON_MODES = ['lesson', 'nearby'];
+const MODE_ATTRIBUTE = 'olo.mode';
 
-/** @returns {Promise<Response>} */
-export async function POST() {
+/**
+ * @param {Request} request
+ * @returns {Promise<import('@tutor/shared').LessonMode>}
+ */
+async function requestedMode(request) {
+  try {
+    /** @type {import('@tutor/shared').TokenRequest} */
+    const { mode } = await request.json();
+    if (mode && LESSON_MODES.includes(mode)) return mode;
+  } catch {
+    // No body or not JSON: an older page.
+  }
+  return 'lesson';
+}
+
+/**
+ * @param {Request} request
+ * @returns {Promise<Response>}
+ */
+export async function POST(request) {
   const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
   if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
     return Response.json({ error: 'LiveKit credentials are not configured' }, { status: 500 });
   }
 
+  const mode = await requestedMode(request);
   const roomName = `tutor-${randomUUID().slice(0, 8)}`;
   const identity = `child-${randomUUID().slice(0, 8)}`;
 
   const token = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, {
     identity,
     ttl: '1h',
+    // The agent reads the mode from the child's attributes when the child joins.
+    attributes: { [MODE_ATTRIBUTE]: mode },
   });
   token.addGrant({
     room: roomName,
@@ -37,6 +60,7 @@ export async function POST() {
     serverUrl: LIVEKIT_URL,
     roomName,
     participantToken: await token.toJwt(),
+    mode,
   };
   return Response.json(body);
 }
