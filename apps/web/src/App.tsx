@@ -6,14 +6,17 @@ import {
   useConnectionState,
   useLocalParticipant,
   useRoomContext,
+  useTrackVolume,
   useVoiceAssistant,
   type AgentState,
 } from '@livekit/components-react';
-import { ConnectionState, DisconnectReason } from 'livekit-client';
+import { ConnectionState, DisconnectReason, type LocalAudioTrack } from 'livekit-client';
 import {
+  ASK_RPC,
   END_SESSION_RPC,
   IMAGE_BYTE_STREAM_TOPIC,
   RESUME_SESSION_RPC,
+  TALK_ATTRIBUTE,
   type LessonMode,
   type TokenRequest,
   type TokenResponse,
@@ -24,7 +27,9 @@ import {
   LoadingScreen,
   SessionScreen,
   StartScreen,
+  playAskSound,
   useCopy,
+  type AskState,
   type PhotoStatus,
   type Turn,
 } from './olo/index.ts';
@@ -155,18 +160,66 @@ function Tutor() {
       }}
       onError={(e) => setError(e.message)}
     >
-      <Session resumed={session.resumed} onEnd={endSession} />
+      {/* A session saved before the mode existed has none: the usual lesson. */}
+      <Session resumed={session.resumed} mode={session.connection.mode ?? 'lesson'} onEnd={endSession} />
       <RoomAudioRenderer />
       <StartAudio label={copy.tapToHear} className="olo-btn olo-btn-primary olo-btn-md olo-start-audio" />
     </LiveKitRoom>
   );
 }
 
-function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
+function Session({ resumed, mode, onEnd }: { resumed: boolean; mode: LessonMode; onEnd: () => void }) {
   const room = useRoomContext();
   const connectionState = useConnectionState();
-  const { state: agentState, agent } = useVoiceAssistant();
-  const { isMicrophoneEnabled } = useLocalParticipant();
+  const { state: agentState, agent, agentAttributes } = useVoiceAssistant();
+  const { isMicrophoneEnabled, microphoneTrack } = useLocalParticipant();
+  const nearby = mode === 'nearby';
+
+  // Nearby mode (design doc 6.10): the agent says whether the child is talking with Olo. A press
+  // opens it on the page at once, before the agent's answer comes back.
+  const talkOpenOnAgent = agentAttributes?.[TALK_ATTRIBUTE] === 'open';
+  const [asking, setAsking] = useState(false);
+  if (asking && talkOpenOnAgent) setAsking(false);
+  // If the agent never opens the talk, the mic does not stay on.
+  useEffect(() => {
+    if (!asking) return;
+    const timer = setTimeout(() => setAsking(false), ASK_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [asking]);
+  const talkOpen = nearby && (talkOpenOnAgent || asking);
+
+  // Nearby mode: the mic is on only while the talk is open, so what the child says to themselves
+  // while working never leaves the phone. Also turns it off again right after the room turns it on.
+  useEffect(() => {
+    if (!nearby || connectionState !== ConnectionState.Connected || isMicrophoneEnabled === talkOpen) return;
+    room.localParticipant.setMicrophoneEnabled(talkOpen).catch((e) => {
+      console.error('Could not switch the microphone', e);
+    });
+  }, [nearby, talkOpen, isMicrophoneEnabled, connectionState, room]);
+
+  const volume = useTrackVolume(talkOpen ? (microphoneTrack?.track as LocalAudioTrack | undefined) : undefined);
+  const askState: AskState =
+    agentState === 'thinking' || agentState === 'speaking' ? 'busy' : talkOpen ? 'open' : 'rest';
+
+  // After the first photo Olo explains the button; it pulses while he says it.
+  const [hint, setHint] = useState<'before' | 'waiting' | 'showing' | 'done'>('before');
+
+  async function ask() {
+    playAskSound();
+    setAsking(true);
+    if (!agent) return;
+    try {
+      await room.localParticipant.performRpc({
+        destinationIdentity: agent.identity,
+        method: ASK_RPC,
+        payload: '',
+        responseTimeout: 3000,
+      });
+    } catch (e) {
+      console.error('Olo did not get the press', e);
+      setAsking(false);
+    }
+  }
   // A reload resets the browser's user activation, so audio stays blocked until a tap.
   // Ask for that tap before the agent says welcome back, otherwise it plays into a muted page.
   const [awaitingContinue, setAwaitingContinue] = useState(resumed);
@@ -187,6 +240,9 @@ function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
     if (agentState === 'speaking') {
       if (photoStatus === 'looking') setPhotoStatus('ready');
       setPhotoFailed(false);
+      if (hint === 'waiting') setHint('showing');
+    } else if (lastAgentState === 'speaking' && hint === 'showing') {
+      setHint('done');
     }
   }
   // If Olo never answers (a provider failed), don't leave him looking forever.
@@ -237,6 +293,7 @@ function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
   }
 
   async function sendPhoto(file: File) {
+    if (nearby && hint === 'before') setHint('waiting');
     setPhoto(URL.createObjectURL(file));
     setPhotoFailed(false);
     setPhotoStatus('sending');
@@ -266,9 +323,19 @@ function Session({ resumed, onEnd }: { resumed: boolean; onEnd: () => void }) {
       leaving={leaving}
       awaitingContinue={awaitingContinue}
       onContinue={agent ? continueSession : undefined}
+      nearby={
+        nearby
+          ? { state: askState, level: Math.min(1, volume * VOLUME_TO_WAVES), hint: hint === 'showing', onAsk: ask }
+          : undefined
+      }
     />
   );
 }
+
+// Nearby mode: how long a press keeps the mic on if the agent never opens the talk.
+const ASK_TIMEOUT_MS = 5000;
+// useTrackVolume is quiet for speech; this makes a normal voice fill most of the waves.
+const VOLUME_TO_WAVES = 2.5;
 
 // Long side of the photo sent to the agent: enough to read homework, small enough to send fast.
 const PHOTO_MAX_SIDE = 1280;

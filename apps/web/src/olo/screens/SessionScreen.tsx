@@ -2,7 +2,7 @@ import { useLayoutEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Aura } from '../components/Aura.tsx';
 import { Button } from '../components/Button.tsx';
-import { Composer, TopBar } from '../components/Controls.tsx';
+import { AskBar, Composer, TopBar, type AskState } from '../components/Controls.tsx';
 import { HomeworkPhoto, OloLine, type PhotoStatus } from '../components/Lesson.tsx';
 import { Mascot } from '../components/Mascot.tsx';
 import { TurnStatus, type Turn } from '../components/TurnStatus.tsx';
@@ -35,6 +35,18 @@ export interface SessionScreenProps {
    */
   awaitingContinue?: boolean;
   onContinue?: () => void;
+  /**
+   * Nearby mode (design doc 6.10): the "Ask Olo" button replaces the photo button and the mic,
+   * and while Olo waits beside the child he is small and calm.
+   */
+  nearby?: {
+    state: AskState;
+    /** 0 to 1: how loud the child is now. */
+    level: number;
+    /** Olo is explaining the button: it pulses. */
+    hint: boolean;
+    onAsk: () => void;
+  };
 }
 
 /** A voice lesson: Olo on a focus aura, whose turn it is, the photo button and the mic. */
@@ -51,10 +63,13 @@ export function SessionScreen({
   leaving = false,
   awaitingContinue = false,
   onContinue,
+  nearby,
 }: SessionScreenProps) {
   const copy = useCopy();
   const listening = turn === 'listening' && micOn;
-  const status = calling ? copy.calling : turn === 'listening' && !micOn ? copy.tapMic : undefined;
+  // In the nearby mode the mic is off on purpose while Olo rests, so there is no "tap the mic".
+  const status = calling ? copy.calling : !nearby && turn === 'listening' && !micOn ? copy.tapMic : undefined;
+  const resting = nearby?.state === 'rest' && turn === 'listening' && !calling && !awaitingContinue;
   const view = usePhotoPlacement(photo, photo !== undefined && photoStatus !== 'ready');
 
   return (
@@ -67,8 +82,18 @@ export function SessionScreen({
             byeDisabled={leaving}
           />
           <div className={cx('olo-grow olo-center olo-session-stage', view.centered && 'is-scanning')}>
-            <Mascot mood={awaitingContinue ? 'idle' : turn} size={140} />
-            {!awaitingContinue && <TurnStatus turn={turn} text={status} />}
+            <Mascot
+              mood={awaitingContinue || resting ? 'idle' : turn}
+              size={140}
+              className={resting ? 'olo-mascot-nearby' : undefined}
+            />
+            {resting ? (
+              <p className="olo-nearby-line" role="status" aria-live="polite">
+                {copy.nearbyRest}
+              </p>
+            ) : (
+              !awaitingContinue && <TurnStatus turn={turn} text={status} />
+            )}
             {view.photo && view.centered && <HomeworkPhoto src={view.photo} status={photoStatus} stage />}
             {/* No transcript of Olo's speech: the child listens instead of reading (child UI guidelines). */}
             {awaitingContinue && <OloLine>{copy.welcomeBack}</OloLine>}
@@ -82,6 +107,8 @@ export function SessionScreen({
                 {onContinue ? copy.keepGoing : copy.calling}
               </Button>
             </div>
+          ) : nearby ? (
+            <AskBar state={nearby.state} level={nearby.level} hint={nearby.hint} onAsk={nearby.onAsk} onPhoto={onPhoto} />
           ) : (
             <Composer
               listening={listening}
