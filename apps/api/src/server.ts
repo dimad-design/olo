@@ -5,10 +5,12 @@ import express from 'express';
 import { AccessToken, RoomConfiguration } from 'livekit-server-sdk';
 import {
   DEFAULT_LESSON_MODE,
+  LANGUAGE_ATTRIBUTE,
   MODE_ATTRIBUTE,
   REJOIN_GRACE_SECONDS,
   type TokenRequest,
   type TokenResponse,
+  isChildLanguage,
   isLessonMode,
 } from '@tutor/shared';
 
@@ -30,16 +32,17 @@ app.get('/health', (_req, res) => {
 });
 
 app.post('/api/token', async (req, res) => {
-  const requested = (req.body as TokenRequest | undefined)?.mode;
-  const mode = isLessonMode(requested) ? requested : DEFAULT_LESSON_MODE;
+  const request = req.body as TokenRequest | undefined;
+  const mode = isLessonMode(request?.mode) ? request.mode : DEFAULT_LESSON_MODE;
+  const language = isChildLanguage(request?.language) ? request.language : undefined;
   const roomName = `tutor-${randomUUID().slice(0, 8)}`;
   const identity = `child-${randomUUID().slice(0, 8)}`;
 
   const token = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, {
     identity,
     ttl: '1h',
-    // The agent reads the mode from the child's attributes when the child joins.
-    attributes: { [MODE_ATTRIBUTE]: mode },
+    // The agent reads the mode and the language from the child's attributes when the child joins.
+    attributes: { [MODE_ATTRIBUTE]: mode, ...(language ? { [LANGUAGE_ATTRIBUTE]: language } : {}) },
   });
   token.addGrant({
     room: roomName,
@@ -56,6 +59,7 @@ app.post('/api/token', async (req, res) => {
     roomName,
     participantToken: await token.toJwt(),
     mode,
+    language,
   };
   res.json(body);
 });

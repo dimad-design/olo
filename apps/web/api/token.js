@@ -10,20 +10,25 @@ const REJOIN_GRACE_SECONDS = 60;
 const LESSON_MODES = ['lesson', 'nearby'];
 const DEFAULT_LESSON_MODE = 'nearby';
 const MODE_ATTRIBUTE = 'olo.mode';
+const CHILD_LANGUAGES = ['en', 'ru'];
+const LANGUAGE_ATTRIBUTE = 'olo.language';
 
 /**
  * @param {Request} request
- * @returns {Promise<import('@tutor/shared').LessonMode>}
+ * @returns {Promise<{ mode: import('@tutor/shared').LessonMode, language?: import('@tutor/shared').ChildLanguage }>}
  */
-async function requestedMode(request) {
+async function readRequest(request) {
+  /** @type {import('@tutor/shared').TokenRequest} */
+  let body = {};
   try {
-    /** @type {import('@tutor/shared').TokenRequest} */
-    const { mode } = await request.json();
-    if (mode && LESSON_MODES.includes(mode)) return mode;
+    body = (await request.json()) ?? {};
   } catch {
     // No body or not JSON: an older page.
   }
-  return DEFAULT_LESSON_MODE;
+  return {
+    mode: body.mode && LESSON_MODES.includes(body.mode) ? body.mode : DEFAULT_LESSON_MODE,
+    language: body.language && CHILD_LANGUAGES.includes(body.language) ? body.language : undefined,
+  };
 }
 
 /**
@@ -36,15 +41,15 @@ export async function POST(request) {
     return Response.json({ error: 'LiveKit credentials are not configured' }, { status: 500 });
   }
 
-  const mode = await requestedMode(request);
+  const { mode, language } = await readRequest(request);
   const roomName = `tutor-${randomUUID().slice(0, 8)}`;
   const identity = `child-${randomUUID().slice(0, 8)}`;
 
   const token = new AccessToken(LIVEKIT_API_KEY, LIVEKIT_API_SECRET, {
     identity,
     ttl: '1h',
-    // The agent reads the mode from the child's attributes when the child joins.
-    attributes: { [MODE_ATTRIBUTE]: mode },
+    // The agent reads the mode and the language from the child's attributes when the child joins.
+    attributes: { [MODE_ATTRIBUTE]: mode, ...(language ? { [LANGUAGE_ATTRIBUTE]: language } : {}) },
   });
   token.addGrant({
     room: roomName,
@@ -62,6 +67,7 @@ export async function POST(request) {
     roomName,
     participantToken: await token.toJwt(),
     mode,
+    language,
   };
   return Response.json(body);
 }

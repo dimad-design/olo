@@ -30,6 +30,7 @@ import {
   StartScreen,
   playAskSound,
   useCopy,
+  useLanguage,
   type AskState,
   type PhotoStatus,
   type Turn,
@@ -87,6 +88,7 @@ export function App() {
 
 function Tutor() {
   const copy = useCopy();
+  const { language } = useLanguage();
   const [session, setSession] = useState<ActiveSession | null>(loadSavedSession);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -98,7 +100,7 @@ function Tutor() {
     setLoading(true);
     setError(null);
     try {
-      const request: TokenRequest = { mode: requestedMode() };
+      const request: TokenRequest = { mode: requestedMode(), language };
       const res = await fetch('/api/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

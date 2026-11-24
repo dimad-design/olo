@@ -182,7 +182,7 @@ export function TopBar({ left, center, right, onBye, byeDisabled }: TopBarProps)
 
 /**
  * Language pair in the corner of the start screen: the child's language / the school's.
- * A tap flips between RU/DE and US/DE; only the page text follows it.
+ * A tap flips between RU/DE and US/DE; the page text and the next lesson's Olo follow it.
  */
 export function LanguageSwitch() {
   const { copy, toggle } = useLanguage();

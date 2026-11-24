@@ -4,8 +4,8 @@ import type { PhotoStatus } from './components/Lesson.tsx';
 import type { Turn } from './components/TurnStatus.tsx';
 
 /**
- * Every line the child reads, in each language the page can show. Only the page follows
- * this choice: the agent's language is set by CHILD_LANGUAGE on the agent.
+ * Every line the child reads, in each language the page can show. A lesson started from the page
+ * also tells the agent this language, so Olo speaks it too (German stays the homework's).
  */
 export interface Copy {
   /** The language pair on the switch: the child's language / the school's. */
@@ -127,8 +127,9 @@ const COPY: Record<ChildLanguage, Copy> = {
   },
 };
 
-const DEFAULT_LANGUAGE: ChildLanguage = 'ru';
-const STORAGE_KEY = 'olo.language';
+const DEFAULT_LANGUAGE: ChildLanguage = 'en';
+// Renamed on 24 November when the default became English: every earlier visit had saved 'ru'.
+const STORAGE_KEY = 'olo.language.v2';
 
 interface LanguageContext {
   language: ChildLanguage;

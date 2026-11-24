@@ -13,8 +13,12 @@ export {
 export const CHILD_LANGUAGES = ['en', 'ru'] as const;
 export type ChildLanguage = (typeof CHILD_LANGUAGES)[number];
 
-export const isChildLanguage = (value: string): value is ChildLanguage =>
-  (CHILD_LANGUAGES as readonly string[]).includes(value);
+export const isChildLanguage = (value: unknown): value is ChildLanguage =>
+  (CHILD_LANGUAGES as readonly unknown[]).includes(value);
+
+// Attribute on the child's participant, set from the token, that tells the agent which language
+// to speak: the one on the page's language switch. apps/web/api/token.js keeps its own copy.
+export const LANGUAGE_ATTRIBUTE = 'olo.language';
 
 /**
  * How Olo runs a lesson. "lesson": he leads through the worksheet, item by item. "nearby": he
@@ -57,6 +61,8 @@ export const TALK_ATTRIBUTE = 'olo.talk';
 export interface TokenRequest {
   /** Anything else, or none, starts DEFAULT_LESSON_MODE. */
   mode?: LessonMode;
+  /** The language on the page's switch. None: the agent's CHILD_LANGUAGE. */
+  language?: ChildLanguage;
 }
 
 export interface TokenResponse {
@@ -65,4 +71,6 @@ export interface TokenResponse {
   participantToken: string;
   /** The mode put in the token, so a reloaded page shows the lesson the agent runs. */
   mode: LessonMode;
+  /** The language put in the token, if the page sent one. */
+  language?: ChildLanguage;
 }

@@ -22,6 +22,8 @@ import {
   CHILD_LANGUAGES,
   DEFAULT_LESSON_MODE,
   END_SESSION_RPC,
+  type ChildLanguage,
+  LANGUAGE_ATTRIBUTE,
   IMAGE_BYTE_STREAM_TOPIC,
   type LessonMode,
   MODE_ATTRIBUTE,
@@ -47,7 +49,7 @@ if (!LLM_KEYS[LLM_PROVIDER]) {
   process.exit(1);
 }
 
-// The language Olo speaks with the child; the homework itself stays German.
+// The language Olo speaks with a child whose page sent none; the homework itself stays German.
 const CHILD_LANGUAGE = env.CHILD_LANGUAGE ?? 'en';
 if (!isChildLanguage(CHILD_LANGUAGE)) {
   console.error(`Unknown CHILD_LANGUAGE "${CHILD_LANGUAGE}" (use ${CHILD_LANGUAGES.join(' or ')})`);
@@ -125,6 +127,12 @@ const lessonModeOf = (participant: RemoteParticipant): LessonMode => {
   return isLessonMode(mode) ? mode : DEFAULT_LESSON_MODE;
 };
 
+// The page puts the language from its switch in the token; an older page sends none.
+const childLanguageOf = (participant: RemoteParticipant): ChildLanguage => {
+  const language = participant.attributes[LANGUAGE_ATTRIBUTE];
+  return isChildLanguage(language) ? language : (CHILD_LANGUAGE as ChildLanguage);
+};
+
 export default defineAgent<ProcessData>({
   prewarm: async (proc: JobProcess<ProcessData>) => {
     proc.userData.vad = await silero.VAD.load();
@@ -132,9 +140,11 @@ export default defineAgent<ProcessData>({
   entry: async (ctx: JobContext<ProcessData>) => {
     // Join first: the session is set up for the mode in the child's token.
     await ctx.connect();
-    const mode = lessonModeOf(await ctx.waitForParticipant());
-    console.log(`mode=${mode}`);
-    const prompts = tutorPrompts(CHILD_LANGUAGE, mode);
+    const child = await ctx.waitForParticipant();
+    const mode = lessonModeOf(child);
+    const language = childLanguageOf(child);
+    console.log(`mode=${mode} language=${language}`);
+    const prompts = tutorPrompts(language, mode);
     const localParticipant = ctx.room.localParticipant!;
 
     // Nearby mode: Olo answers only while the child talks with him (design doc 6.10). The page
@@ -155,7 +165,7 @@ export default defineAgent<ProcessData>({
       stt: new elevenlabs.STT({
         model: 'scribe_v2_realtime',
         // The child speaks their own language with German words from the homework mixed in.
-        languageCode: CHILD_LANGUAGE,
+        languageCode: language,
         secondaryLanguages: ['de'],
         // Without serverVad the plugin uses manual commits, which the framework never triggers:
         // transcripts would only finalize when the session closes and the agent would never reply.
