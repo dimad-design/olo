@@ -49,7 +49,8 @@ if (!LLM_KEYS[LLM_PROVIDER]) {
   process.exit(1);
 }
 
-// The language Olo speaks with a child whose page sent none; the homework itself stays German.
+// The language Olo speaks with a child whose page sent none. With en or ru the homework stays
+// German; de is German only, with English for English homework.
 const CHILD_LANGUAGE = env.CHILD_LANGUAGE ?? 'en';
 if (!isChildLanguage(CHILD_LANGUAGE)) {
   console.error(`Unknown CHILD_LANGUAGE "${CHILD_LANGUAGE}" (use ${CHILD_LANGUAGES.join(' or ')})`);
@@ -164,9 +165,10 @@ export default defineAgent<ProcessData>({
       vad: ctx.proc.userData.vad,
       stt: new elevenlabs.STT({
         model: 'scribe_v2_realtime',
-        // The child speaks their own language with German words from the homework mixed in.
+        // The child speaks their own language with German words from the homework mixed in; a
+        // German-speaking child mixes in English words only in an English lesson.
         languageCode: language,
-        secondaryLanguages: ['de'],
+        secondaryLanguages: [language === 'de' ? 'en' : 'de'],
         // Without serverVad the plugin uses manual commits, which the framework never triggers:
         // transcripts would only finalize when the session closes and the agent would never reply.
         serverVad: { vadSilenceThresholdSecs: 0.8 },

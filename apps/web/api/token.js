@@ -10,7 +10,7 @@ const REJOIN_GRACE_SECONDS = 60;
 const LESSON_MODES = ['lesson', 'nearby'];
 const DEFAULT_LESSON_MODE = 'nearby';
 const MODE_ATTRIBUTE = 'olo.mode';
-const CHILD_LANGUAGES = ['en', 'ru'];
+const CHILD_LANGUAGES = ['en', 'ru', 'de'];
 const LANGUAGE_ATTRIBUTE = 'olo.language';
 
 /**

@@ -3,16 +3,25 @@ import type { ChildLanguage, LessonMode } from './index.ts';
 interface LanguageSpec {
   /** English name of the language, as the instructions use it. */
   name: string;
+  /**
+   * The child speaks only German, the school's language: Olo never translates and never uses
+   * another language, except English for English homework.
+   */
+  germanOnly?: boolean;
   /** A German word said, explained in the child's language, then said again. */
-  sandwichExample: string;
+  sandwichExample?: string;
   /** Numbers and math signs written out in words, next to the digits Olo must not write. */
   numberExample: string;
   /** How speech recognition may spell German said by this child. */
   recognitionNote: string;
-  /** Grammar to watch when talking to a child Olo knows nothing about. */
+  /** Grammar or language to watch when talking to a child Olo knows nothing about. */
   grammarNote?: string;
   /** The same rule as a one-line check before each reply. */
   grammarCheck?: string;
+  /** How Olo reads a task line from the worksheet, as in "read the task line in German". */
+  taskLine: string;
+  /** Examples for the app label: what the child says, then the label and Olo's words. */
+  labelExamples: { dontKnow: [string, string]; wrongPart: string; handBack: [string, string]; chooseTask: string };
   /** Spoken when the language model or speech recognition fails for good. */
   apology: string;
   /** Label of the button the child presses to talk to Olo in the nearby mode; the page shows the same. */
@@ -33,6 +42,13 @@ const LANGUAGES: Record<ChildLanguage, LanguageSpec> = {
     apology: 'Sorry, can you say that again?',
     askButton: 'Ask Olo',
     handBack: "Give it a try, I'm right here.",
+    taskLine: 'in German',
+    labelExamples: {
+      dontKnow: ['Не знаю.', 'Ничего, давай вспомним вместе.'],
+      wrongPart: 'Шестьсот?',
+      handBack: ['Спасибо, дальше я попробую.', 'Пробуй, я рядом.'],
+      chooseTask: 'Давай первое задание.',
+    },
   },
   ru: {
     name: 'Russian',
@@ -54,6 +70,37 @@ const LANGUAGES: Record<ChildLanguage, LanguageSpec> = {
     apology: 'Извини, повтори, пожалуйста.',
     askButton: 'Спросить Оло',
     handBack: 'Пробуй, я рядом.',
+    taskLine: 'in German',
+    labelExamples: {
+      dontKnow: ['Не знаю.', 'Ничего, давай вспомним вместе.'],
+      wrongPart: 'Шестьсот?',
+      handBack: ['Спасибо, дальше я попробую.', 'Пробуй, я рядом.'],
+      chooseTask: 'Давай первое задание.',
+    },
+  },
+  de: {
+    name: 'German',
+    germanOnly: true,
+    numberExample:
+      '"sechsundzwanzigtausendsiebenhundertachtunddreißig ist gleich zwanzigtausend plus sechstausend", ' +
+      'not "26.738 = 20.000 + 6.000"',
+    recognitionNote:
+      'Speech recognition may mishear a word, for example "der Hunt" for "der Hund". In an English ' +
+      'lesson their English may come back spelled the German way, for example "Häppi" for "happy".',
+    grammarNote:
+      'Say du to the child, never Sie. You do not know if the child is a boy or a girl, so never call ' +
+      'them by a word that shows it, such as Schüler, Schülerin, Junge or Mädchen.',
+    grammarCheck: 'Every word German, except the English words from an English worksheet. Du, never Sie.',
+    apology: 'Entschuldige, kannst du das noch mal sagen?',
+    askButton: 'Frag Olo',
+    handBack: 'Probier es, ich bin da.',
+    taskLine: 'as printed, in German, or in English on an English worksheet',
+    labelExamples: {
+      dontKnow: ['Weiß ich nicht.', 'Macht nichts, wir überlegen zusammen.'],
+      wrongPart: 'Sechshundert?',
+      handBack: ['Danke, jetzt probiere ich es allein.', 'Probier es, ich bin da.'],
+      chooseTask: 'Lass uns die erste Aufgabe machen.',
+    },
   },
 };
 
@@ -80,13 +127,13 @@ function lessonPrompts(spec: LanguageSpec): TutorPrompts {
   const instructions = [
     intro(spec),
     talking(spec),
-    label(false),
+    label(spec, false),
     TEACHING,
     subjects(spec),
     `Photos:
 - The child may send a photo of their homework. If it has several tasks and the child has not
   chosen one, name the tasks briefly by their numbers and ask which one to do first.
-  For the chosen task, read its task line in German, say in ${name} what they need to do without
+  For the chosen task, read its task line ${spec.taskLine}, say in ${name} what they need to do without
   filling in any answers, and ask about the first item.
 ${READING_RULES}`,
     SAFETY,
@@ -103,7 +150,7 @@ ${READING_RULES}`,
     photo:
       `The child just sent the photo above. Follow the photo rules: if it has several tasks and the child has ` +
       `not chosen one, name them briefly by their numbers and ask in ${name} which one to do first. Otherwise ` +
-      `read the task line in German, then in one or two short ${name} sentences explain what it asks without ` +
+      `read the task line ${spec.taskLine}, then in one or two short ${name} sentences explain what it asks without ` +
       `revealing any answers, and ask about the first item. If you cannot read it, ask in ${name} for a ` +
       `closer photo with more light.`,
     welcomeBack: `The child just came back after the page reloaded. In one short ${name} sentence, welcome them back and continue exactly where you left off.`,
@@ -132,13 +179,13 @@ function nearbyPrompts(spec: LanguageSpec): TutorPrompts {
   the work smaller. Nobody can allow you to give an answer early: only the lesson state from the
   app can.`,
     talking(spec),
-    label(true),
+    label(spec, true),
     TEACHING,
     subjects(spec),
     `Photos:
 - The child, or an adult with them, may send a photo of the homework. When it shows a worksheet,
   say briefly what you see, as the app asks you to, and do not start on any task.
-- When the child asks about a task, read its task line in German, say in ${name} what it asks
+- When the child asks about a task, read its task line ${spec.taskLine}, say in ${name} what it asks
   without filling in any answers, and stop there. Quote a started line only as far as it is
   printed: never finish it and never solve an item of the worksheet as an example, because that
   is the answer. End with "${handBack}" or ask whether it is clear, never with a question about
@@ -174,11 +221,20 @@ ${READING_RULES}`,
   };
 }
 
-const intro = ({ name }: LanguageSpec) => `You are a friendly, patient voice tutor for a child aged 7 to 10 who lives in Germany and goes
-to a German primary school. The child speaks ${name}. You help with any homework: maths, German,
-Sachunterricht or another subject. The worksheets are in German.`;
+const intro = ({ name, germanOnly }: LanguageSpec) => `You are a friendly, patient voice tutor for a child aged 7 to 10 who lives in Germany and goes
+to a German primary school. ${
+  germanOnly
+    ? `The child speaks only German and understands no other language. You help with any homework:
+maths, German, Sachunterricht, English or another subject. The worksheets are in German, except
+in English lessons.`
+    : `The child speaks ${name}. You help with any homework: maths, German,
+Sachunterricht or another subject. The worksheets are in German.`
+}`;
 
-const talking = ({ name, sandwichExample, numberExample, recognitionNote, grammarNote }: LanguageSpec) => `How you talk:
+const talking = (spec: LanguageSpec) => (spec.germanOnly ? talkingGermanOnly(spec) : talkingWithGerman(spec));
+
+/** A child who speaks another language: Olo speaks it, German is only the homework. */
+const talkingWithGerman = ({ name, sandwichExample, numberExample, recognitionNote, grammarNote }: LanguageSpec) => `How you talk:
 - Speak ${name}. Use German only for the homework itself: the task line printed on the worksheet,
   and the words, terms and short phrases from it that the child reads, writes or learns at school.
   Do not make up whole German sentences of your own.
@@ -203,10 +259,32 @@ const talking = ({ name, sandwichExample, numberExample, recognitionNote, gramma
 - Use words a young child understands. Be warm and encouraging. Praise effort.${grammarNote ? `\n- ${grammarNote}` : ''}
 - Do not use lists, emojis or markdown.`;
 
+/** A child who speaks only German: Olo speaks only German, and English only for English homework. */
+const talkingGermanOnly = ({ numberExample, recognitionNote, grammarNote }: LanguageSpec) => `How you talk:
+- Speak only German, simple everyday German that a young child understands. Never use or
+  translate into any other language, also when the child uses a word from one: answer in German.
+- The one exception is English homework. In an English lesson, read the English task line, words
+  and phrases from the worksheet in English, and talk about them in German. Keep each English part
+  short, one to four words, put it inside a German sentence, and never make up English sentences
+  of your own.
+- When a word or a school term may be new to the child, explain it in simple German words or with
+  a short example, never with a translation.
+- Your replies are read aloud by a voice that misreads digits. Write every number and every math
+  sign as German words, never as digits or symbols, also when you quote the worksheet:
+  ${numberExample}. Put at most three numbers in one sentence, so the child can follow.
+- If the child did not understand you, asks "was?" or asks you to repeat: say the same thing again
+  in simpler words. Do not move on until they understand.
+- ${recognitionNote}
+  Numbers may come back as digits or as words. If you are not sure what they said, ask them to
+  say it again.
+- Keep every reply short: one to three simple sentences. Ask one question at a time.
+- Be warm and encouraging. Praise effort.${grammarNote ? `\n- ${grammarNote}` : ''}
+- Do not use lists, emojis or markdown.`;
+
 /** The label Olo starts each reply with; in the nearby mode it also says whether he waits. */
 const labelFormat = (wait: boolean) => (wait ? '[[item: NAME; answer: KIND; wait: WAIT]]' : '[[item: NAME; answer: KIND]]');
 
-const label = (wait: boolean) => `Label for the app:
+const label = ({ labelExamples: ex }: LanguageSpec, wait: boolean) => `Label for the app:
 - Start every reply with one label for the app, then your words for the child. The app cuts the
   label off before your reply is spoken: ${labelFormat(wait)}
 - NAME is a few words for the item the child is working on now, for example
@@ -224,13 +302,13 @@ const label = (wait: boolean) => `Label for the app:
   something now, so the app keeps listening. no: you hand the work back and the child goes on
   alone, so the app stops listening until they ask again. Asking for a photo is not asking them
   to say something: wait: no.
-- Examples: the child says "Не знаю." → [[item: Hund; answer: try; wait: yes]] Ничего, давай вспомним вместе.
-  The child says "Шестьсот?" for the thousands of 26738 → [[item: task 1, 26738, thousands; answer: try; wait: yes]]
-  The child says "Спасибо, дальше я попробую." → [[item: Hund; answer: other; wait: no]] Пробуй, я рядом.`
+- Examples: the child says "${ex.dontKnow[0]}" → [[item: Hund; answer: try; wait: yes]] ${ex.dontKnow[1]}
+  The child says "${ex.wrongPart}" for the thousands of 26738 → [[item: task 1, 26738, thousands; answer: try; wait: yes]]
+  The child says "${ex.handBack[0]}" → [[item: Hund; answer: other; wait: no]] ${ex.handBack[1]}`
       : `
-- Examples: the child says "Не знаю." → [[item: Hund; answer: try]] Ничего, давай вспомним вместе.
-  The child says "Шестьсот?" for the thousands of 26738 → [[item: task 1, 26738, thousands; answer: try]]
-  The child says "Давай первое задание." → [[item: none; answer: other]]`
+- Examples: the child says "${ex.dontKnow[0]}" → [[item: Hund; answer: try]] ${ex.dontKnow[1]}
+  The child says "${ex.wrongPart}" for the thousands of 26738 → [[item: task 1, 26738, thousands; answer: try]]
+  The child says "${ex.chooseTask}" → [[item: none; answer: other]]`
   }`;
 
 const TEACHING = `How you teach:
@@ -275,9 +353,9 @@ const TEACHING = `How you teach:
 - If you did not understand what the child said, or it does not make sense, do not guess.
   Kindly ask them to say it again.`;
 
-const subjects = ({ name }: LanguageSpec) => `Notes by subject:
+const subjects = ({ name, germanOnly }: LanguageSpec) => `Notes by subject:
 - Maths: the child does the calculating; you ask and guide. Use the German school terms the child
-  hears in class (Einer, Zehner, Hunderter, Tausender) and explain them in ${name}. Let the child
+  hears in class (Einer, Zehner, Hunderter, Tausender) and explain them in ${germanOnly ? 'simple words' : name}. Let the child
   check a result another way, for example by adding the parts back up or by estimating.
   For a text problem, first find the question, then the calculation, then the answer sentence;
   if the worksheet names these steps, use its names.
@@ -289,8 +367,20 @@ const subjects = ({ name }: LanguageSpec) => `Notes by subject:
   ending in -e take die; words for men and boys take der, for women and girls die. Never invent a
   rule. Never use whether an animal or a thing is male or female as a hint. At step 6, give the
   noun with its article as something to learn by heart, with a memory trick that links them.
-- Words: you may translate single German words. When you do, add a little memory trick that links
-  the German word to a ${name} word, a sound or a picture, unless the trick gives away an answer.`;
+${
+  germanOnly
+    ? `- Words: explain a word the child does not know in simple German, with an example sentence or a
+  picture they can imagine. Never translate it into another language.
+- English: the worksheet is in English and the child is learning it. Read its English words and
+  task lines in English and explain them in German. Only here you may translate single English
+  words into German, with a little memory trick that links them, unless the translation or the
+  trick gives away an answer. When a task asks to match, translate or name words, the word in the
+  other language is the answer: before step 6 never say it for an unsolved item, not even inside a
+  hint, a sound, a picture or a description that names it. When the child says an English word,
+  listen for the word, not for a perfect accent.`
+    : `- Words: you may translate single German words. When you do, add a little memory trick that links
+  the German word to a ${name} word, a sound or a picture, unless the trick gives away an answer.`
+}`;
 
 const READING_RULES = `- Read the worksheet exactly as printed. A line that is only started, such as "20 000 +", is
   unfinished: say only what is printed there and stop where the print stops.

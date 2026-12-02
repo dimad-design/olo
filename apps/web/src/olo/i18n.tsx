@@ -1,16 +1,17 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { ChildLanguage } from '@tutor/shared';
+import { CHILD_LANGUAGES, type ChildLanguage, isChildLanguage } from '@tutor/shared';
 import type { PhotoStatus } from './components/Lesson.tsx';
 import type { Turn } from './components/TurnStatus.tsx';
 
 /**
  * Every line the child reads, in each language the page can show. A lesson started from the page
- * also tells the agent this language, so Olo speaks it too (German stays the homework's).
+ * also tells the agent this language, so Olo speaks it too. With RU and US the homework words stay
+ * German; with DE everything is German.
  */
 export interface Copy {
-  /** The language pair on the switch: the child's language / the school's. */
+  /** The language pair on the switch: the child's language / the school's, or DE alone. */
   pair: string;
-  /** What the switch does, for screen readers. */
+  /** What the switch does (it moves to the next language), for screen readers. */
   switchTo: string;
   greeting: string;
   lead: string;
@@ -47,7 +48,7 @@ export interface Copy {
 const COPY: Record<ChildLanguage, Copy> = {
   ru: {
     pair: 'RU/DE',
-    switchTo: 'Переключить на английский',
+    switchTo: 'Переключить на немецкий',
     greeting: 'Привет! Я Оло.',
     lead: 'Покажи домашку, и мы разберёмся вместе.',
     callFailed: 'Оло не услышал звонок. Нажми ещё раз!',
@@ -125,6 +126,46 @@ const COPY: Record<ChildLanguage, Copy> = {
       blurry: "A bit dark here. Let's take it closer, with light!",
     },
   },
+  de: {
+    pair: 'DE',
+    switchTo: 'Auf Englisch umschalten',
+    greeting: 'Hallo! Ich bin Olo.',
+    lead: 'Zeig mir deine Hausaufgaben, dann schaffen wir das zusammen.',
+    callFailed: 'Olo hat den Anruf nicht gehört. Tipp noch mal!',
+    talk: 'Mit Olo reden',
+    calling: 'Olo wird gerufen…',
+    showHomework: 'Hausaufgaben zeigen',
+    justTalk: 'Einfach reden',
+    tapMic: 'Tipp aufs Mikro und sprich',
+    welcomeBack: 'Da bist du wieder! Tipp auf den Knopf, dann machen wir weiter.',
+    keepGoing: 'Weitermachen',
+    photoFailed: 'Das Foto ist nicht bei mir angekommen. Versuchen wir es noch mal!',
+    newPhoto: 'Neues Foto',
+    micOff: 'Mikro ausschalten',
+    micOn: 'Mikro einschalten',
+    bye: 'Tschüss',
+    tapToHear: 'Tipp, um Olo zu hören',
+    homeworkAlt: 'Deine Hausaufgaben',
+    ask: 'Frag Olo',
+    askListening: 'Ich höre zu…',
+    askThinking: 'Ich denke nach…',
+    askSpeaking: 'Olo spricht',
+    photoShort: 'Foto',
+    nearbyRest: 'Ich bin da. Tipp, wenn du Hilfe brauchst',
+    turn: {
+      listening: 'Ich höre zu',
+      thinking: 'Olo denkt nach…',
+      speaking: 'Hör Olo zu',
+      looking: 'Ich schaue mir deine Hausaufgaben an…',
+      reconnecting: 'Ich repariere die Verbindung, warte kurz…',
+    },
+    photo: {
+      sending: 'Wird an Olo geschickt…',
+      looking: 'Olo schaut es sich an',
+      ready: 'Olo sieht deine Hausaufgaben',
+      blurry: 'Hier ist es etwas dunkel. Mach das Foto näher und mit mehr Licht!',
+    },
+  },
 };
 
 const DEFAULT_LANGUAGE: ChildLanguage = 'en';
@@ -134,7 +175,7 @@ const STORAGE_KEY = 'olo.language.v2';
 interface LanguageContext {
   language: ChildLanguage;
   copy: Copy;
-  /** Flips between the two language pairs. */
+  /** Moves to the next language: US/DE, RU/DE, DE, then US/DE again. */
   toggle: () => void;
 }
 
@@ -147,7 +188,7 @@ const Context = createContext<LanguageContext>({
 function savedLanguage(): ChildLanguage {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'ru' || saved === 'en') return saved;
+    if (isChildLanguage(saved)) return saved;
   } catch {
     // Storage can be blocked (private mode); fall back to the default.
   }
@@ -170,7 +211,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const value: LanguageContext = {
     language,
     copy: COPY[language],
-    toggle: () => setLanguage((l) => (l === 'ru' ? 'en' : 'ru')),
+    toggle: () => setLanguage((l) => CHILD_LANGUAGES[(CHILD_LANGUAGES.indexOf(l) + 1) % CHILD_LANGUAGES.length] ?? DEFAULT_LANGUAGE),
   };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

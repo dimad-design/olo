@@ -22,7 +22,7 @@ cp .env.example .env               # then fill in the keys
 
 The LLM is DeepSeek (`deepseek-flash`) by default. Gemini is the fallback: set `LLM_PROVIDER=gemini` and `GOOGLE_API_KEY` (create it in [Google AI Studio](https://aistudio.google.com/apikey)).
 
-Olo talks to the child in English by default; `CHILD_LANGUAGE=ru` switches him to Russian. Either way the homework words stay German.
+Olo speaks the language on the start page's switch (US/DE, RU/DE, DE). A page that sends none gets `CHILD_LANGUAGE` (`en` by default). With `en` and `ru` the homework words stay German; `de` is German only, with English only for English homework.
 
 "Olo nearby" (design doc 6.10) is the default mode: https://hey-olo.vercel.app opens it. The lesson Olo leads through the worksheet is `?mode=lesson`. The default lives in `DEFAULT_LESSON_MODE` (`packages/shared`, with a copy in `apps/web/api/token.js`).
 
@@ -60,7 +60,7 @@ To try agent code without taking sessions from the cloud agent, start it under i
 | Update secrets from `.env` | `lk agent update-secrets --secrets-file .env` (restarts the agent) |
 | Update one secret | `lk agent update-secrets --secrets "DEEPSEEK_MODEL=deepseek-flash"` |
 | Switch the LLM to Gemini (fallback) | `lk agent update-secrets --secrets "LLM_PROVIDER=gemini"` (`GOOGLE_API_KEY` must be set) |
-| Switch the child's language | `lk agent update-secrets --secrets "CHILD_LANGUAGE=ru"` (`en` or `ru`) |
+| Switch the child's language | `lk agent update-secrets --secrets "CHILD_LANGUAGE=ru"` (`en`, `ru` or `de`; only for pages that send no language) |
 | Change Olo's voice | `lk agent update-secrets --secrets "ELEVEN_VOICE_ID=<voice id>"` |
 | Make the voice calmer or steadier | `lk agent update-secrets --secrets "ELEVEN_SPEED=0.85" --secrets "ELEVEN_STABILITY=0.85"` (defaults 0.9 and 0.8; also `ELEVEN_SIMILARITY`, `ELEVEN_STYLE`) |
 | Switch the TTS model | `lk agent update-secrets --secrets "ELEVEN_MODEL=eleven_flash_v2_5"` (default `eleven_multilingual_v2`; Flash is faster but mixes up Russian and German) |

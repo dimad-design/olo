@@ -9,8 +9,11 @@ export {
   splitLabel,
 } from './tries.ts';
 
-/** Languages Olo can speak with the child; German stays the language of the homework. */
-export const CHILD_LANGUAGES = ['en', 'ru'] as const;
+/**
+ * Languages Olo can speak with the child. With en and ru the homework stays German; with de Olo
+ * speaks only German, and English only for English homework.
+ */
+export const CHILD_LANGUAGES = ['en', 'ru', 'de'] as const;
 export type ChildLanguage = (typeof CHILD_LANGUAGES)[number];
 
 export const isChildLanguage = (value: unknown): value is ChildLanguage =>
