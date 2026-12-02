@@ -11,8 +11,10 @@ import type { Turn } from './components/TurnStatus.tsx';
 export interface Copy {
   /** The language pair on the switch: the child's language / the school's, or DE alone. */
   pair: string;
-  /** What the switch does (it moves to the next language), for screen readers. */
-  switchTo: string;
+  /** The language's own name, as the dropdown lists it. */
+  languageName: string;
+  /** What the language pill opens, for screen readers. */
+  chooseLanguage: string;
   greeting: string;
   lead: string;
   callFailed: string;
@@ -48,7 +50,8 @@ export interface Copy {
 const COPY: Record<ChildLanguage, Copy> = {
   ru: {
     pair: 'RU/DE',
-    switchTo: 'Переключить на немецкий',
+    languageName: 'Русский',
+    chooseLanguage: 'Выбрать язык',
     greeting: 'Привет! Я Оло.',
     lead: 'Покажи домашку, и мы разберёмся вместе.',
     callFailed: 'Оло не услышал звонок. Нажми ещё раз!',
@@ -88,7 +91,8 @@ const COPY: Record<ChildLanguage, Copy> = {
   },
   en: {
     pair: 'US/DE',
-    switchTo: 'Switch to Russian',
+    languageName: 'English',
+    chooseLanguage: 'Choose a language',
     greeting: "Hi! I'm Olo.",
     lead: "Show me your homework and we'll figure it out together.",
     callFailed: "Olo couldn't connect. Tap to call Olo again!",
@@ -128,7 +132,8 @@ const COPY: Record<ChildLanguage, Copy> = {
   },
   de: {
     pair: 'DE',
-    switchTo: 'Auf Englisch umschalten',
+    languageName: 'Deutsch',
+    chooseLanguage: 'Sprache wählen',
     greeting: 'Hallo! Ich bin Olo.',
     lead: 'Zeig mir deine Hausaufgaben, dann schaffen wir das zusammen.',
     callFailed: 'Olo hat den Anruf nicht gehört. Tipp noch mal!',
@@ -175,15 +180,21 @@ const STORAGE_KEY = 'olo.language.v2';
 interface LanguageContext {
   language: ChildLanguage;
   copy: Copy;
-  /** Moves to the next language: US/DE, RU/DE, DE, then US/DE again. */
-  toggle: () => void;
+  setLanguage: (language: ChildLanguage) => void;
 }
 
 const Context = createContext<LanguageContext>({
   language: DEFAULT_LANGUAGE,
   copy: COPY[DEFAULT_LANGUAGE],
-  toggle: () => {},
+  setLanguage: () => {},
 });
+
+/** Every language the dropdown offers, each in its own words, in the order of CHILD_LANGUAGES. */
+export const LANGUAGE_CHOICES = CHILD_LANGUAGES.map((language) => ({
+  language,
+  name: COPY[language].languageName,
+  pair: COPY[language].pair,
+}));
 
 function savedLanguage(): ChildLanguage {
   try {
@@ -211,7 +222,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const value: LanguageContext = {
     language,
     copy: COPY[language],
-    toggle: () => setLanguage((l) => CHILD_LANGUAGES[(CHILD_LANGUAGES.indexOf(l) + 1) % CHILD_LANGUAGES.length] ?? DEFAULT_LANGUAGE),
+    setLanguage,
   };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

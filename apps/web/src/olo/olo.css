@@ -263,8 +263,33 @@
 .olo-topbar-end { justify-content: flex-end; }
 .olo-topbar-center { display: flex; justify-content: center; }
 .olo-wordmark { font: 700 24px/28px var(--font-display); letter-spacing: -0.02em; color: var(--ink); }
-/* Language pair switch, top right of the start screen. */
-.olo-lang { padding: 0 16px; font-size: 15px; letter-spacing: 0.04em; }
+/* Language pill and its dropdown, top right of the start screen. */
+.olo-lang-wrap { position: relative; z-index: 20; }
+.olo-lang { gap: 6px; padding: 0 12px 0 16px; font-size: 15px; letter-spacing: 0.04em; }
+.olo-lang-chev { color: var(--ink-muted); transform: rotate(90deg); transition: transform .18s ease; }
+.olo-lang-chev-open { transform: rotate(-90deg); }
+.olo-lang-menu {
+  position: absolute; top: calc(100% + var(--space-2)); right: 0; min-width: 220px;
+  display: flex; flex-direction: column; gap: 2px; padding: 6px;
+  background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .olo-lang-menu { animation: olo-lang-in .16s ease-out; transform-origin: top right; }
+}
+@keyframes olo-lang-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+.olo-lang-item {
+  display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-sm); padding: 0 12px 0 14px;
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink); cursor: pointer;
+  font: 500 17px/22px var(--font-body); text-align: left; -webkit-tap-highlight-color: transparent;
+}
+.olo-lang-item:hover, .olo-lang-item:focus-visible { background: var(--surface-sunken); outline: none; }
+.olo-lang-item[aria-checked="true"] { background: var(--lilac); color: var(--lilac-ink); font-weight: 600; }
+.olo-lang-name { flex: 1; }
+.olo-lang-pair { font-size: 13px; letter-spacing: 0.04em; color: var(--ink-muted); }
+.olo-lang-item[aria-checked="true"] .olo-lang-pair { color: var(--lilac-ink); }
+.olo-lang-check { visibility: hidden; }
+.olo-lang-item[aria-checked="true"] .olo-lang-check { visibility: visible; }
 
 /* ---------- Screens ---------- */
 .olo-screen { min-height: 100dvh; color: var(--ink); font-family: var(--font-body); }

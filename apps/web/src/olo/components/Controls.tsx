@@ -1,12 +1,15 @@
 import {
+  useEffect,
   useRef,
+  useState,
   type ButtonHTMLAttributes,
   type ChangeEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
   type ReactNode,
 } from 'react';
 import { Button } from './Button.tsx';
-import { useCopy, useLanguage } from '../i18n.tsx';
+import { LANGUAGE_CHOICES, useCopy, useLanguage } from '../i18n.tsx';
 import { Icon, type IconName } from './Icon.tsx';
 import { cx } from './cx.ts';
 
@@ -181,15 +184,88 @@ export function TopBar({ left, center, right, onBye, byeDisabled }: TopBarProps)
 }
 
 /**
- * Language pair in the corner of the start screen: the child's language / the school's.
- * A tap moves on through US/DE, RU/DE and DE (German only); the page text and the next lesson's
- * Olo follow it.
+ * Language pair in the corner of the start screen: the child's language / the school's. A tap
+ * opens a list of US/DE, RU/DE and DE (German only); the page text and the next lesson's Olo
+ * follow the choice.
  */
 export function LanguageSwitch() {
-  const { copy, toggle } = useLanguage();
+  const { language, copy, setLanguage } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const pill = useRef<HTMLButtonElement>(null);
+
+  // A tap anywhere else or Escape closes the list; Escape gives focus back to the pill.
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      pill.current?.focus();
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  // Opening puts focus on the current language, so arrow keys and Enter work at once.
+  useEffect(() => {
+    if (open) root.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+  }, [open]);
+
+  const moveFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    const items = [...(root.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    items[(at + step + items.length) % items.length]?.focus();
+  };
+
+  const choose = (next: typeof language) => {
+    setLanguage(next);
+    setOpen(false);
+    pill.current?.focus();
+  };
+
   return (
-    <button type="button" className="olo-btn olo-btn-glass olo-btn-sm olo-lang" onClick={toggle} aria-label={copy.switchTo}>
-      {copy.pair}
-    </button>
+    <div className="olo-lang-wrap" ref={root}>
+      <button
+        ref={pill}
+        type="button"
+        className="olo-btn olo-btn-glass olo-btn-sm olo-lang"
+        aria-label={`${copy.chooseLanguage}: ${copy.languageName}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span>{copy.pair}</span>
+        <Icon name="chevron" size={16} className={cx('olo-lang-chev', open && 'olo-lang-chev-open')} />
+      </button>
+      {open && (
+        <div className="olo-lang-menu" role="menu" aria-label={copy.chooseLanguage} onKeyDown={moveFocus}>
+          {LANGUAGE_CHOICES.map((choice) => (
+            <button
+              key={choice.language}
+              type="button"
+              role="menuitemradio"
+              aria-checked={choice.language === language}
+              lang={choice.language}
+              className="olo-lang-item"
+              onClick={() => choose(choice.language)}
+            >
+              <span className="olo-lang-name">{choice.name}</span>
+              <span className="olo-lang-pair">{choice.pair}</span>
+              <Icon name="check" size={18} className="olo-lang-check" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
