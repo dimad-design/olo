@@ -29,6 +29,7 @@ import {
   MODE_ATTRIBUTE,
   REJOIN_GRACE_SECONDS,
   RESUME_SESSION_RPC,
+  NEARBY_OPEN_MIC,
   TALK_ATTRIBUTE,
   type TalkState,
   isChildLanguage,
@@ -174,9 +175,11 @@ export default defineAgent<ProcessData>({
         ? new Talk((state, reason) => {
             console.log(`talk=${state} reason=${reason}`);
             void publishTalk(state);
-          })
+          }, { stayOpen: NEARBY_OPEN_MIC })
         : undefined;
-    if (talk) void publishTalk('closed');
+    // With the open mic the talk opens at once and stays open; the page turns the mic on.
+    if (talk && NEARBY_OPEN_MIC) talk.open('open mic');
+    else if (talk) void publishTalk('closed');
 
     const session = new voice.AgentSession({
       vad: ctx.proc.userData.vad,

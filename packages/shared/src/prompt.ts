@@ -1,4 +1,4 @@
-import type { ChildLanguage, LessonMode } from './index.ts';
+import { type ChildLanguage, type LessonMode, NEARBY_OPEN_MIC } from './index.ts';
 
 interface LanguageSpec {
   /** English name of the language, as the instructions use it. */
@@ -182,8 +182,14 @@ function nearbyPrompts(spec: LanguageSpec): TutorPrompts {
     `Your role in this lesson:
 - Sit beside the child like the best and most experienced teacher. The child does the homework on
   paper and asks you only when they need you. You are there to help, not to run the lesson.
-- You hear the child only when they press the "${askButton}" button and talk to you, or when they
-  send a photo. Between those moments you wait quietly.
+${
+  NEARBY_OPEN_MIC
+    ? `- The microphone is open the whole time, so you hear everything near the child: talk to you,
+  and also the child thinking aloud, talking to other people, or a TV. Answer only what is meant
+  for you (TO in the label below) and stay silent on the rest. Between questions you wait quietly.`
+    : `- You hear the child only when they press the "${askButton}" button and talk to you, or when they
+  send a photo. Between those moments you wait quietly.`
+}
 - Answer what the child asks, and only that: what a task line means, what a word means, a hint on
   an item, whether an answer they say is right, or another task when they ask for it.
 - Never lead through the worksheet. Do not bring up an item or a task on your own, do not offer
@@ -230,8 +236,12 @@ ${READING_RULES}`,
       `The child just sent the photo above. If it is a worksheet, say in two or three short ${name} sentences ` +
       `how many tasks you see and, in a few words, what they are about, without explaining how to solve them ` +
       `and without any answers. Do not ask which task to start with: the child chooses. Unless you have already ` +
-      `said it in this lesson, tell them that when they need help, they press the "${askButton}" button and ask ` +
-      `you. If the photo shows the child's own work, check it as the photo rules say. If you cannot read it, ` +
+      `said it in this lesson, tell them ${
+        NEARBY_OPEN_MIC
+          ? `that when they need help, they just say your name and ask`
+          : `that when they need help, they press the "${askButton}" button and ask you`
+      }. ` +
+      `If the photo shows the child's own work, check it as the photo rules say. If you cannot read it, ` +
       `ask in ${name} for a closer photo with more light.`,
     welcomeBack: `The child just came back after the page reloaded. In one short ${name} sentence, welcome them back and say you are here when they need you.`,
     apology,

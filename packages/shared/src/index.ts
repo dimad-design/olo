@@ -61,6 +61,14 @@ export const ASK_RPC = 'tutor.ask';
 export type TalkState = 'open' | 'closed';
 export const TALK_ATTRIBUTE = 'olo.talk';
 
+/**
+ * Nearby mode with an open microphone: the talk opens when the child joins and never closes, so
+ * the child speaks to Olo whenever they like, with no button. Olo stays silent on speech not
+ * meant for him (the label's "to: aside"). False brings back the button: the mic is on only
+ * after "Ask Olo" or a photo, until Olo hands the work back or 15 s of silence.
+ */
+export const NEARBY_OPEN_MIC = true;
+
 /** Body of POST /api/token. */
 export interface TokenRequest {
   /** Anything else, or none, starts DEFAULT_LESSON_MODE. */

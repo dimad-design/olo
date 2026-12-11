@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express from 'express';
-import { AccessToken, RoomConfiguration } from 'livekit-server-sdk';
+import { AccessToken, RoomAgentDispatch, RoomConfiguration } from 'livekit-server-sdk';
 import {
   DEFAULT_LESSON_MODE,
   LANGUAGE_ATTRIBUTE,
@@ -18,6 +18,10 @@ dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), 
 
 const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
 const port = Number(process.env.API_PORT ?? 3001);
+// Set to run a local agent under its own name (`LIVEKIT_AGENT_NAME=olo-dev pnpm dev`): every room
+// then asks for that agent by name. The cloud agent has no name and joins only rooms that ask for
+// no agent, so it stays out and the local one gets the session.
+const AGENT_NAME = process.env.LIVEKIT_AGENT_NAME;
 
 if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
   console.error('Missing LIVEKIT_URL, LIVEKIT_API_KEY or LIVEKIT_API_SECRET in .env');
@@ -52,7 +56,10 @@ app.post('/api/token', async (req, res) => {
     canSubscribe: true,
   });
   // Keep the room open while the child reloads, even if the server doesn't count the agent.
-  token.roomConfig = new RoomConfiguration({ departureTimeout: REJOIN_GRACE_SECONDS });
+  token.roomConfig = new RoomConfiguration({
+    departureTimeout: REJOIN_GRACE_SECONDS,
+    ...(AGENT_NAME ? { agents: [new RoomAgentDispatch({ agentName: AGENT_NAME })] } : {}),
+  });
 
   const body: TokenResponse = {
     serverUrl: LIVEKIT_URL,
@@ -65,5 +72,5 @@ app.post('/api/token', async (req, res) => {
 });
 
 app.listen(port, () => {
-  console.log(`Token API listening on http://localhost:${port}`);
+  console.log(`Token API listening on http://localhost:${port}${AGENT_NAME ? `, rooms call agent "${AGENT_NAME}"` : ''}`);
 });

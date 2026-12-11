@@ -17,10 +17,16 @@ export class Talk {
   #childSpeaking = false;
   readonly #onChange: (state: TalkState, reason: string) => void;
   readonly #silenceMs: number;
+  // Open microphone (NEARBY_OPEN_MIC): once open, neither a hand-back nor silence closes it.
+  readonly #stayOpen: boolean;
 
-  constructor(onChange: (state: TalkState, reason: string) => void, { silenceMs = TALK_SILENCE_MS } = {}) {
+  constructor(
+    onChange: (state: TalkState, reason: string) => void,
+    { silenceMs = TALK_SILENCE_MS, stayOpen = false } = {},
+  ) {
     this.#onChange = onChange;
     this.#silenceMs = silenceMs;
+    this.#stayOpen = stayOpen;
   }
 
   get isOpen(): boolean {
@@ -59,7 +65,7 @@ export class Talk {
     if (!this.#open) return;
     // The child cut in: their turn goes on, whatever the reply was about to do.
     if (this.#childSpeaking) return;
-    if (wait === false) this.close('handed back');
+    if (wait === false && !this.#stayOpen) this.close('handed back');
     else this.#restartTimer();
   }
 
@@ -86,7 +92,7 @@ export class Talk {
   // Counts only while both are silent.
   #restartTimer() {
     clearTimeout(this.#timer);
-    if (!this.#open || this.#oloBusy || this.#childSpeaking) return;
+    if (!this.#open || this.#stayOpen || this.#oloBusy || this.#childSpeaking) return;
     this.#timer = setTimeout(() => this.close('silence'), this.#silenceMs);
   }
 }
