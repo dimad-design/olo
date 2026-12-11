@@ -2,7 +2,7 @@
 // Plain JS because Vercel compiles .ts functions with the project's TypeScript, and
 // TypeScript 7 no longer exposes the compiler API it relies on.
 import { randomUUID } from 'node:crypto';
-import { AccessToken, RoomConfiguration } from 'livekit-server-sdk';
+import { AccessToken, RoomAgentDispatch, RoomConfiguration } from 'livekit-server-sdk';
 
 // Keep in sync with @tutor/shared; this file must not import runtime values from that
 // TypeScript-only package.
@@ -12,6 +12,12 @@ const DEFAULT_LESSON_MODE = 'nearby';
 const MODE_ATTRIBUTE = 'olo.mode';
 const CHILD_LANGUAGES = ['en', 'ru', 'de'];
 const LANGUAGE_ATTRIBUTE = 'olo.language';
+
+// Preview deployments (any branch but main) call an agent by name, by default the one run on a
+// laptop with `LIVEKIT_AGENT_NAME=olo-dev pnpm dev:agent`. The cloud agent has no name and
+// stays out of such rooms, so a branch is tried by voice without shipping its agent to prod.
+// Production asks for no agent and gets the cloud one.
+const AGENT_NAME = process.env.VERCEL_ENV === 'preview' ? (process.env.PREVIEW_AGENT_NAME ?? 'olo-dev') : undefined;
 
 /**
  * @param {Request} request
@@ -59,7 +65,10 @@ export async function POST(request) {
     canSubscribe: true,
   });
   // Keep the room open while the child reloads, even if the server doesn't count the agent.
-  token.roomConfig = new RoomConfiguration({ departureTimeout: REJOIN_GRACE_SECONDS });
+  token.roomConfig = new RoomConfiguration({
+    departureTimeout: REJOIN_GRACE_SECONDS,
+    ...(AGENT_NAME ? { agents: [new RoomAgentDispatch({ agentName: AGENT_NAME })] } : {}),
+  });
 
   /** @type {import('@tutor/shared').TokenResponse} */
   const body = {
