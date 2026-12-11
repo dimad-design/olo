@@ -227,9 +227,6 @@ export default defineAgent<ProcessData>({
 
     const tutor = new Tutor(prompts.instructions, { mode, talk });
 
-    session.on(voice.AgentSessionEventTypes.AgentStateChanged, ({ oldState, newState }) => {
-      if (newState === 'speaking' && oldState !== 'speaking') tutor.replyStarted();
-    });
     session.on(voice.AgentSessionEventTypes.OverlappingSpeech, (event) => {
       if (event.agentEnded) return;
       console.log(`overlap ${event.isInterruption ? 'interruption' : 'backchannel'} delay=${Math.round(event.detectionDelayInS * 1000)}ms`);

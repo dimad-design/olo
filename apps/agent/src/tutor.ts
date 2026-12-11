@@ -23,6 +23,13 @@ export class Tutor extends voice.Agent {
     this.#talk = talk;
   }
 
+  // Olo starts to speak a reply: only then its label counts (see replyStarted).
+  override async onEnter() {
+    this.session.on(voice.AgentSessionEventTypes.AgentStateChanged, ({ oldState, newState }) => {
+      if (newState === 'speaking' && oldState !== 'speaking') this.replyStarted();
+    });
+  }
+
   // A noise burst can close a turn with no words. Starting the language model
   // on that is the thinking state the page shows.
   override async onUserTurnCompleted(_chatCtx: llm.ChatContext, newMessage: llm.ChatMessage) {

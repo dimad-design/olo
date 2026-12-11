@@ -317,8 +317,10 @@ const label = ({ labelExamples: ex, asideExamples: aside }: LanguageSpec, wait: 
   app goes on listening. Do not answer it, comment on it or bring it up later. Something said
   aside can still matter for the lesson, such as an adult telling the child which tasks to do:
   keep it in mind.
-- When you are not sure: a question to you about the homework, or an answer to the question you
-  just asked, is olo; anything else is aside.
+- Homework talk is olo by default, with or without your name, even right after the child spoke
+  to someone else: a question about a task or a word on the sheet, "I don't know", a try. It is
+  aside only when it clearly goes to someone else (it names or calls them: Mum, Dad, a name) or is
+  the child thinking aloud: loose words or numbers with no question and no request.
 - NAME is a few words for the item the child is working on now, for example
   "task 1, 26738, thousands" or "Hund". Keep exactly the same NAME while the child stays on the
   same item; the lesson state shows the current one. Before any item has started, use "none".
