@@ -43,7 +43,7 @@ The agent does **not** reload on file changes: restart `pnpm dev` (or `pnpm dev:
 
 **Run only one agent at a time.** If the local agent and the LiveKit Cloud agent are both running, LiveKit splits sessions between them.
 
-To try agent code without taking sessions from the cloud agent, start it under its own name: `LIVEKIT_AGENT_NAME=olo-dev pnpm dev:agent`. It then joins only rooms dispatched to it by name (`AgentDispatchClient.createDispatch(room, 'olo-dev')` from `livekit-server-sdk`). The cloud agent still joins every new room too, so a test has to talk to the agent it means, for example the one that publishes `olo.talk`.
+To try agent code by voice without touching prod: `LIVEKIT_AGENT_NAME=olo-dev ELEVEN_MODEL=eleven_v4_turbo pnpm dev`, then open `http://localhost:5173`. The local token API then makes every room ask for the agent `olo-dev` by name; the cloud agent has no name and does not join rooms that ask for a named agent (checked 2026-12-11), so the local agent gets the whole session. Without `ELEVEN_MODEL` the local agent speaks with `eleven_multilingual_v2`, not the cloud's model. Logs to watch: `talk=`, `to=aside`, `overlap`, `false interruption`, `latency`.
 
 ## Agent on LiveKit Cloud
 
