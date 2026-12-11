@@ -119,6 +119,7 @@ If you fall back to Gemini, mind its quota: the free tier allows 20 requests a d
 | Gemini `404 ... no longer available` or `503 high demand` | agent logs | Change `GEMINI_MODEL` (and `GEMINI_THINKING_LEVEL=LOW` if the model rejects `MINIMAL`) |
 | Replies take many seconds (Gemini) | agent logs, timestamps | Keep `GEMINI_THINKING_LEVEL=MINIMAL` with `gemini-3.5-flash-lite` |
 | Gemini `429` quota exceeded | agent logs | The free tier allows 20 requests a day per model. Switch `GEMINI_MODEL` to one with quota left (`gemini-3.1-flash-lite` is the backup) and run `lk agent update-secrets --secrets-file .env` |
+| Olo sounds different, or which voice model is live? | agent logs: `tts_model=`, `tts_voice=`, `tts_stability=` on each session's first line (`lk agent secrets` shows names only, no values) | Set `ELEVEN_MODEL` / `ELEVEN_VOICE_ID` / `ELEVEN_STABILITY` and `update-secrets`. Without them the code falls back to `eleven_multilingual_v2` and the plugin's voice |
 | Tutor reacts to other people talking | — | Use a headset in noisy rooms |
 | Nearby mode: "Ask Olo" does nothing, Olo never listens | agent logs: `mode=nearby`, `talk=open reason=button` | `mode=lesson` instead: the URL has `?mode=lesson`. No `talk=` lines: the agent runs code older than the nearby mode, redeploy it |
 | Nearby mode: Olo answers half a question, or stops listening too soon | agent logs: `talk=closed reason=…`, `latency eou=` | `NEARBY_END_OF_TURN_MS` (end of turn, 1.5 s) in `apps/agent/src/agent.ts`, `TALK_SILENCE_MS` (15 s) in `apps/agent/src/talk.ts` |

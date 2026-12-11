@@ -93,9 +93,21 @@ const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 // Repeated STT errors would otherwise make Olo apologise over and over.
 const APOLOGY_COOLDOWN_MS = 5000;
 
-// Nearby mode: silence before the child's turn ends (the default is 500 ms). A child who asks
-// in the middle of their own work pauses to think, and Olo must not answer half a question.
+// Nearby mode without the turn detector: silence before the child's turn ends (the default is
+// 500 ms). A child who asks in the middle of their own work pauses to think, and Olo must not
+// answer half a question.
 const NEARBY_END_OF_TURN_MS = 1500;
+
+/**
+ * How long the child's silence lasts before Olo answers. With the turn detector, minDelay is the
+ * wait when the model hears a finished phrase and maxDelay when it hears a pause mid-thought;
+ * children pause long, so both are above LiveKit's defaults (300 and 2500 ms). The model knows no
+ * Russian and is skipped for it, so a Russian-speaking child gets the silence rule from before.
+ */
+function endpointingFor(language: ChildLanguage, nearby: boolean) {
+  if (language === 'ru') return { minDelay: nearby ? NEARBY_END_OF_TURN_MS : 500 };
+  return nearby ? { minDelay: 800, maxDelay: 3500 } : { minDelay: 500, maxDelay: 3000 };
+}
 
 type ProcessData = { vad: VAD };
 
@@ -144,7 +156,12 @@ export default defineAgent<ProcessData>({
     const child = await ctx.waitForParticipant();
     const mode = lessonModeOf(child);
     const language = childLanguageOf(child);
-    console.log(`mode=${mode} language=${language}`);
+    // The TTS model and voice come from LiveKit secrets, whose values `lk agent secrets` does not
+    // show; logging them per session is the only way to see what the cloud agent really uses.
+    console.log(
+      `mode=${mode} language=${language} tts_model=${ELEVEN_MODEL} ` +
+        `tts_voice=${ELEVEN_VOICE_ID ?? 'plugin-default'} tts_stability=${ELEVEN_STABILITY}`,
+    );
     const prompts = tutorPrompts(language, mode);
     const localParticipant = ctx.room.localParticipant!;
 
@@ -187,15 +204,39 @@ export default defineAgent<ProcessData>({
           speed: ELEVEN_SPEED,
         },
       }),
-      // A wordless bump while Olo is speaking is not an interruption. One word
-      // ("yes", "der") still cuts him off.
       turnHandling: {
-        interruption: { minWords: 1 },
-        ...(talk ? { endpointing: { minDelay: NEARBY_END_OF_TURN_MS } } : {}),
+        // Left unset, the session runs LiveKit's turn detector model, free on LiveKit Cloud: it
+        // hears from the voice whether the child has finished or only pauses to think.
+        endpointing: endpointingFor(language, Boolean(talk)),
+        interruption: {
+          // The barge-in model (free on LiveKit Cloud) tells a child who really cuts in from a
+          // bump, a rustle or an "mhm", from the sound alone. It replaced minWords: 1, which
+          // made Olo wait for the first recognised word before he stopped.
+          mode: 'adaptive',
+          minWords: 0,
+          // Stopped by a noise after all: with no words within 2 s, Olo goes on where he stopped.
+          resumeFalseInterruption: true,
+          falseInterruptionTimeout: 2000,
+        },
+        // The model starts its reply while the child may still be speaking. Only the reply Olo
+        // starts to speak counts its label (Tutor.replyStarted). TTS still waits for the end
+        // of the turn, so a dropped draft costs no ElevenLabs characters.
+        preemptiveGeneration: { enabled: true, preemptiveTts: false },
       },
     });
 
     const tutor = new Tutor(prompts.instructions, { mode, talk });
+
+    session.on(voice.AgentSessionEventTypes.AgentStateChanged, ({ oldState, newState }) => {
+      if (newState === 'speaking' && oldState !== 'speaking') tutor.replyStarted();
+    });
+    session.on(voice.AgentSessionEventTypes.OverlappingSpeech, (event) => {
+      if (event.agentEnded) return;
+      console.log(`overlap ${event.isInterruption ? 'interruption' : 'backchannel'} delay=${Math.round(event.detectionDelayInS * 1000)}ms`);
+    });
+    session.on(voice.AgentSessionEventTypes.AgentFalseInterruption, ({ resumed }) => {
+      console.log(`false interruption resumed=${resumed}`);
+    });
 
     if (talk) {
       session.on(voice.AgentSessionEventTypes.AgentStateChanged, ({ newState }) => {
@@ -231,6 +272,8 @@ export default defineAgent<ProcessData>({
       if (Date.now() - lastApology < APOLOGY_COOLDOWN_MS) return;
       lastApology = Date.now();
       try {
+        // The apology is said without the model: it must not count the failed reply's label.
+        tutor.dropDraft();
         session.say(prompts.apology);
       } catch {
         // The session is already closing.

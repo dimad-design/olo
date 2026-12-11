@@ -1,5 +1,5 @@
 import { llm, toStream, voice } from '@livekit/agents';
-import { LabelStripper, type LessonMode, TryCounter } from '@tutor/shared';
+import { type Label, LabelStripper, type LessonMode, TryCounter } from '@tutor/shared';
 import type { Talk } from './talk.ts';
 
 export interface TutorOptions {
@@ -14,6 +14,8 @@ export class Tutor extends voice.Agent {
   // counts them per item from a label the model puts on each reply (design doc 6.5).
   readonly tries: TryCounter;
   readonly #talk: Talk | undefined;
+  // The reply the model wrote last; the one Olo speaks when he starts to speak.
+  #latest: Reply | undefined;
 
   constructor(instructions: string, { mode = 'lesson', talk }: TutorOptions = {}) {
     super({ instructions });
@@ -49,23 +51,52 @@ export class Tutor extends voice.Agent {
     return ctx;
   }
 
-  async *#withoutLabel(stream: ReadableStream<llm.ChatChunk | string>) {
-    const labels = new LabelStripper();
-    let recorded = false;
-    let planned = false;
-    let spoken = '';
-    // Counted as soon as it is read: a reply the child interrupts never reaches its end.
-    const record = () => {
-      if (recorded || !labels.label) return;
-      recorded = true;
-      this.tries.record(labels.label);
-      const { item, answer, wait } = labels.label;
+  /**
+   * Olo started to speak. The reply he speaks is the last one generated: a reply drafted early
+   * (preemptive generation) and then dropped never reaches this point, so it counts nothing.
+   */
+  replyStarted(): void {
+    const reply = this.#latest;
+    if (!reply || reply.heard) return;
+    reply.heard = true;
+    this.#apply(reply);
+  }
+
+  /** The next speech is not the model's last reply (an apology said as is): it counts nothing. */
+  dropDraft(): void {
+    this.#latest = undefined;
+  }
+
+  // Counts the label and plans the talk only for a reply the child hears. The language model
+  // starts drafting before the child's turn is confirmed, so reading a label is not enough: a
+  // dropped draft counted an extra try or closed the nearby talk.
+  #apply(reply: Reply) {
+    if (!reply.heard) return;
+    const { label } = reply;
+    // Olo stays silent on aside speech; the talk goes on as it was.
+    if (label?.to === 'aside') return;
+    if (label && !reply.recorded) {
+      reply.recorded = true;
+      this.tries.record(label);
+      const { item, answer, wait } = label;
       console.log(`tries item="${item}" answer=${answer}${wait === undefined ? '' : ` wait=${wait}`} count=${this.tries.tries}`);
       if (wait !== undefined) {
         this.#talk?.planReply(wait);
-        planned = true;
+        reply.planned = true;
       }
-    };
+    }
+    // The model sometimes leaves the label out: then the reply waits only if it asks something.
+    if (reply.done && !reply.planned) {
+      reply.planned = true;
+      this.#talk?.planReply(reply.spoken.includes('?'));
+    }
+  }
+
+  async *#withoutLabel(stream: ReadableStream<llm.ChatChunk | string>) {
+    const labels = new LabelStripper();
+    const reply: Reply = { spoken: '', done: false, heard: false, recorded: false, planned: false };
+    this.#latest = reply;
+    let aside = false;
     for await (const chunk of stream) {
       const text = typeof chunk === 'string' ? chunk : chunk.delta?.content;
       if (!text) {
@@ -73,18 +104,38 @@ export class Tutor extends voice.Agent {
         continue;
       }
       const out = labels.push(text);
-      record();
+      reply.label ??= labels.label;
+      if (reply.label?.to === 'aside') {
+        // Not meant for Olo: nothing reaches the voice, so he stays silent and keeps listening.
+        // The child's words stay in the chat history as context.
+        if (!aside) console.log('to=aside: reply dropped');
+        aside = true;
+        continue;
+      }
       if (out) {
-        spoken += out;
+        reply.spoken += out;
         yield out;
       }
     }
-    const out = labels.end();
+    const out = aside ? '' : labels.end();
     if (out) {
-      spoken += out;
+      reply.spoken += out;
       yield out;
     }
-    // The model sometimes leaves the label out: then the reply waits only if it asks something.
-    if (!planned) this.#talk?.planReply(spoken.includes('?'));
+    reply.label ??= labels.label;
+    reply.done = true;
+    this.#apply(reply);
   }
+}
+
+/** One reply the language model wrote, and what has been done with its label. */
+interface Reply {
+  label?: Label;
+  spoken: string;
+  /** The model finished writing it. */
+  done: boolean;
+  /** Olo started to speak it. */
+  heard: boolean;
+  recorded: boolean;
+  planned: boolean;
 }

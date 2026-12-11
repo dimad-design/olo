@@ -5,7 +5,15 @@
  */
 export type Answer = 'try' | 'correct' | 'other';
 
+/**
+ * Who the child's last message was meant for: Olo, or anyone else ("aside"), such as a parent,
+ * a sibling, the child thinking aloud, or a TV in the room. Olo stays silent on aside speech.
+ */
+export type Addressee = 'olo' | 'aside';
+
 export interface Label {
+  /** Missing when the label has no "to" or it is not olo or aside; the reply then counts as for Olo. */
+  to?: Addressee;
   item: string;
   answer: Answer;
   /**
@@ -24,14 +32,17 @@ export const MAX_LABEL_LENGTH = 200;
 const ANSWERS: readonly string[] = ['try', 'correct', 'other'] satisfies Answer[];
 
 /**
- * Reads "item: NAME; answer: KIND", and "; wait: yes|no" in the nearby mode. A KIND other than
- * the three words counts as "other".
+ * Reads "to: olo|aside; item: NAME; answer: KIND", and "; wait: yes|no" in the nearby mode.
+ * A KIND other than the three words counts as "other". "to: aside" needs nothing else.
  */
 function parseLabel(inner: string): Label | undefined {
+  const to = /to:\s*([^;]*)/i.exec(inner)?.[1]?.trim().toLowerCase();
+  if (to === 'aside') return { to, item: '', answer: 'other' };
   const item = /item:\s*([^;]*)/i.exec(inner)?.[1]?.trim() ?? '';
   if (!item) return undefined;
   const kind = /answer:\s*([^;]*)/i.exec(inner)?.[1]?.trim().toLowerCase() ?? '';
   const label: Label = { item, answer: (ANSWERS.includes(kind) ? kind : 'other') as Answer };
+  if (to === 'olo') label.to = to;
   const wait = /wait:\s*([^;]*)/i.exec(inner)?.[1]?.trim().toLowerCase();
   if (wait === 'yes' || wait === 'no') label.wait = wait === 'yes';
   return label;
@@ -112,7 +123,9 @@ export class TryCounter {
   }
 
   /** Takes the label of a reply Olo just gave. */
-  record({ item, answer }: Label): void {
+  record({ to, item, answer }: Label): void {
+    // Speech meant for someone else is no try, and Olo said nothing to it.
+    if (to === 'aside') return;
     const key = itemKey(item);
     if (!key) return;
     this.#item = item;
@@ -128,7 +141,9 @@ export class TryCounter {
   note(): string {
     // Read last before the reply, so the model keeps to the label and to spoken words.
     const wait = this.#askWait ? '; wait: yes or no' : '';
-    const reminder = ` Start your reply with [[item: NAME; answer: try, correct or other${wait}]], then plain spoken words with numbers as words.`;
+    const reminder =
+      ` Start your reply with [[to: olo; item: NAME; answer: try, correct or other${wait}]], then plain spoken words` +
+      ` with numbers as words. If the new message was not meant for you, reply only [[to: aside]].`;
     return this.#state() + reminder;
   }
 

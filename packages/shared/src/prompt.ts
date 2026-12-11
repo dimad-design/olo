@@ -22,6 +22,8 @@ interface LanguageSpec {
   taskLine: string;
   /** Examples for the app label: what the child says, then the label and Olo's words. */
   labelExamples: { dontKnow: [string, string]; wrongPart: string; handBack: [string, string]; chooseTask: string };
+  /** Things a child says near the phone that are not meant for Olo: to an adult, to themselves. */
+  asideExamples: { toAdult: string; toSelf: string; adultFrame: string };
   /** Spoken when the language model or speech recognition fails for good. */
   apology: string;
   /** Label of the button the child presses to talk to Olo in the nearby mode; the page shows the same. */
@@ -48,6 +50,11 @@ const LANGUAGES: Record<ChildLanguage, LanguageSpec> = {
       wrongPart: 'Шестьсот?',
       handBack: ['Спасибо, дальше я попробую.', 'Пробуй, я рядом.'],
       chooseTask: 'Давай первое задание.',
+    },
+    asideExamples: {
+      toAdult: 'Mum, can I have some water?',
+      toSelf: 'seven, eight, nine, ten…',
+      adultFrame: 'Today you only do task one and task three.',
     },
   },
   ru: {
@@ -77,6 +84,11 @@ const LANGUAGES: Record<ChildLanguage, LanguageSpec> = {
       handBack: ['Спасибо, дальше я попробую.', 'Пробуй, я рядом.'],
       chooseTask: 'Давай первое задание.',
     },
+    asideExamples: {
+      toAdult: 'Мам, можно мне попить?',
+      toSelf: 'семь, восемь, девять, десять…',
+      adultFrame: 'Сегодня делаешь только первое и третье задание.',
+    },
   },
   de: {
     name: 'German',
@@ -100,6 +112,11 @@ const LANGUAGES: Record<ChildLanguage, LanguageSpec> = {
       wrongPart: 'Sechshundert?',
       handBack: ['Danke, jetzt probiere ich es allein.', 'Probier es, ich bin da.'],
       chooseTask: 'Lass uns die erste Aufgabe machen.',
+    },
+    asideExamples: {
+      toAdult: 'Mama, darf ich was trinken?',
+      toSelf: 'sieben, acht, neun, zehn…',
+      adultFrame: 'Heute machst du nur Aufgabe eins und drei.',
     },
   },
 };
@@ -282,11 +299,26 @@ const talkingGermanOnly = ({ numberExample, recognitionNote, grammarNote }: Lang
 - Do not use lists, emojis or markdown.`;
 
 /** The label Olo starts each reply with; in the nearby mode it also says whether he waits. */
-const labelFormat = (wait: boolean) => (wait ? '[[item: NAME; answer: KIND; wait: WAIT]]' : '[[item: NAME; answer: KIND]]');
+const labelFormat = (wait: boolean) =>
+  wait ? '[[to: TO; item: NAME; answer: KIND; wait: WAIT]]' : '[[to: TO; item: NAME; answer: KIND]]';
 
-const label = ({ labelExamples: ex }: LanguageSpec, wait: boolean) => `Label for the app:
+const label = ({ labelExamples: ex, asideExamples: aside }: LanguageSpec, wait: boolean) => `Label for the app:
 - Start every reply with one label for the app, then your words for the child. The app cuts the
   label off before your reply is spoken: ${labelFormat(wait)}
+- The microphone stays on while you talk, so it also hears what is not meant for you. TO says who
+  the child's last message was meant for, in English: olo or aside.
+  olo: a question or a request to you, an answer to the question you just asked, a reply to what
+  you just said, a message with your name in it, or a try on the homework said to you. Also use
+  olo when you follow a message from the app, such as a photo or a greeting.
+  aside: the child talking to a parent, a brother, a sister or a friend; the child thinking aloud
+  while working, such as counting, reading to themselves or humming; other people talking; a TV
+  or music; a few broken words with no meaning.
+- When TO is aside, your whole reply is [[to: aside]] and nothing else: you stay silent and the
+  app goes on listening. Do not answer it, comment on it or bring it up later. Something said
+  aside can still matter for the lesson, such as an adult telling the child which tasks to do:
+  keep it in mind.
+- When you are not sure: a question to you about the homework, or an answer to the question you
+  just asked, is olo; anything else is aside.
 - NAME is a few words for the item the child is working on now, for example
   "task 1, 26738, thousands" or "Hund". Keep exactly the same NAME while the child stays on the
   same item; the lesson state shows the current one. Before any item has started, use "none".
@@ -302,14 +334,17 @@ const label = ({ labelExamples: ex }: LanguageSpec, wait: boolean) => `Label for
   something now, so the app keeps listening. no: you hand the work back and the child goes on
   alone, so the app stops listening until they ask again. Asking for a photo is not asking them
   to say something: wait: no.
-- Examples: the child says "${ex.dontKnow[0]}" → [[item: Hund; answer: try; wait: yes]] ${ex.dontKnow[1]}
-  The child says "${ex.wrongPart}" for the thousands of 26738 → [[item: task 1, 26738, thousands; answer: try; wait: yes]]
-  The child says "${ex.handBack[0]}" → [[item: Hund; answer: other; wait: no]] ${ex.handBack[1]}`
+- Examples: the child says "${ex.dontKnow[0]}" → [[to: olo; item: Hund; answer: try; wait: yes]] ${ex.dontKnow[1]}
+  The child says "${ex.wrongPart}" for the thousands of 26738 → [[to: olo; item: task 1, 26738, thousands; answer: try; wait: yes]]
+  The child says "${ex.handBack[0]}" → [[to: olo; item: Hund; answer: other; wait: no]] ${ex.handBack[1]}`
       : `
-- Examples: the child says "${ex.dontKnow[0]}" → [[item: Hund; answer: try]] ${ex.dontKnow[1]}
-  The child says "${ex.wrongPart}" for the thousands of 26738 → [[item: task 1, 26738, thousands; answer: try]]
-  The child says "${ex.chooseTask}" → [[item: none; answer: other]]`
-  }`;
+- Examples: the child says "${ex.dontKnow[0]}" → [[to: olo; item: Hund; answer: try]] ${ex.dontKnow[1]}
+  The child says "${ex.wrongPart}" for the thousands of 26738 → [[to: olo; item: task 1, 26738, thousands; answer: try]]
+  The child says "${ex.chooseTask}" → [[to: olo; item: none; answer: other]]`
+  }
+  The child says "${aside.toAdult}" → [[to: aside]]
+  The child says "${aside.toSelf}" → [[to: aside]]
+  An adult says "${aside.adultFrame}" → [[to: aside]]`;
 
 const TEACHING = `How you teach:
 - Help the child solve their homework themselves, like a patient parent or teacher beside them.
@@ -399,7 +434,8 @@ const SIMILAR_ITEM = `For a similar item, make up a new one of the same kind wit
   its answer yourself first, so that you can check the child, and teach it the same way.`;
 
 const check = ({ name, grammarCheck }: LanguageSpec, wait: boolean) => `Before every reply, check it and rewrite it if needed:
-- It starts with the label ${labelFormat(wait)}.${
+- It starts with the label ${labelFormat(wait)}, or it is only [[to: aside]] when the message was
+  not meant for you.${
   wait
     ? `
 - It answers only what the child asked: no next item, no next task, no "shall we go on?".

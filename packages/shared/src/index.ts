@@ -1,5 +1,6 @@
 export { type TutorPrompts, tutorPrompts } from './prompt.ts';
 export {
+  type Addressee,
   type Answer,
   type Label,
   LabelStripper,

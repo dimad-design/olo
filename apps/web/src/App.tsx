@@ -154,8 +154,12 @@ function Tutor() {
       video={false}
       options={{
         audioCaptureDefaults: {
+          // Echo cancellation keeps Olo's own voice from the speaker out of the mic, so he can
+          // listen while he talks without cutting himself off.
           echoCancellation: true,
-          noiseSuppression: true,
+          // Off: the agent's Krisp filter cleans the noise. Its model is trained on raw audio, and
+          // LiveKit advises against a second noise filter in the browser before it.
+          noiseSuppression: false,
           // Chromium-only. A phone ignores it, and stacking it with the agent's
           // Krisp filter processes the same audio twice.
           voiceIsolation: false,
