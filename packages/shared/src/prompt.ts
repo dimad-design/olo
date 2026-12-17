@@ -494,3 +494,20 @@ const check = ({ name, grammarCheck }: LanguageSpec, wait: boolean) => `Before e
 - It sounds alive: after the child tried, answered or asked something, it opens with a short
   reaction of your own, not the same opening or comfort words as your last reply.
 - At most three short sentences.${grammarCheck ? `\n- ${grammarCheck}` : ''}`;
+
+/** How Olo speaks, for a voice model that words his replies itself (the GPT-Live prototype). */
+export interface SpeechRules {
+  /** The "How you sound" section, as the cascade's prompts use it. */
+  sound: string;
+  /** Example hand-backs, quoted and comma-separated. */
+  handBacks: string;
+  /** Gender-neutral wording and forms of address in the child's language, if any. */
+  grammar?: string;
+  /** The same as a one-line check before each reply. */
+  grammarCheck?: string;
+}
+
+export function speechRules(language: ChildLanguage): SpeechRules {
+  const spec = LANGUAGES[language];
+  return { sound: sound(spec), handBacks: spec.handBacks, grammar: spec.grammarNote, grammarCheck: spec.grammarCheck };
+}

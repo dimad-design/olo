@@ -1,4 +1,4 @@
-export { type TutorPrompts, tutorPrompts } from './prompt.ts';
+export { type SpeechRules, type TutorPrompts, speechRules, tutorPrompts } from './prompt.ts';
 export {
   type Addressee,
   type Answer,
