@@ -28,8 +28,13 @@ interface LanguageSpec {
   apology: string;
   /** Label of the button the child presses to talk to Olo in the nearby mode; the page shows the same. */
   askButton: string;
-  /** A few words that hand the work back to the child in the nearby mode. */
-  handBack: string;
+  /**
+   * Ways to hand the work back to the child in the nearby mode, as a parent at the table would.
+   * Several, so that Olo does not repeat one phrase; none says "I'm here", which a parent never says.
+   */
+  handBacks: string;
+  /** Short spoken reactions that make Olo sound alive, in the language Olo speaks. */
+  reactions: string;
 }
 
 const LANGUAGES: Record<ChildLanguage, LanguageSpec> = {
@@ -43,12 +48,13 @@ const LANGUAGES: Record<ChildLanguage, LanguageSpec> = {
       'Speech recognition may spell their German oddly, for example "dare hoond" for "der Hund".',
     apology: 'Sorry, can you say that again?',
     askButton: 'Ask Olo',
-    handBack: "Give it a try, I'm right here.",
+    handBacks: '"Your turn now, I\'ll watch.", "Give it a go, and just ask if something is unclear.", "Okay, keep going.", "Now you try."',
+    reactions: '"Ooh!", "Oh, interesting!", "Hmm, let\'s see.", "Ha, this one is tricky!", "Wow, you remember that!"',
     taskLine: 'in German',
     labelExamples: {
       dontKnow: ['Не знаю.', 'Ничего, давай вспомним вместе.'],
       wrongPart: 'Шестьсот?',
-      handBack: ['Спасибо, дальше я попробую.', 'Пробуй, я рядом.'],
+      handBack: ['Спасибо, дальше я попробую.', 'Давай теперь ты, а я посмотрю.'],
       chooseTask: 'Давай первое задание.',
     },
     asideExamples: {
@@ -76,12 +82,13 @@ const LANGUAGES: Record<ChildLanguage, LanguageSpec> = {
       'No Russian word about the child that shows gender (сказал, выбрал, попробовал, слышал, сам, готов).',
     apology: 'Извини, повтори, пожалуйста.',
     askButton: 'Спросить Оло',
-    handBack: 'Пробуй, я рядом.',
+    handBacks: '"Давай теперь ты, а я посмотрю.", "Попробуй, а если что-то непонятно, просто спроси.", "Окей, давай дальше.", "Теперь твоя очередь."',
+    reactions: '"Ого!", "О, интересно!", "Хм, давай посмотрим.", "Ха, хитрое задание!", "Вот это да, ты это помнишь!"',
     taskLine: 'in German',
     labelExamples: {
       dontKnow: ['Не знаю.', 'Ничего, давай вспомним вместе.'],
       wrongPart: 'Шестьсот?',
-      handBack: ['Спасибо, дальше я попробую.', 'Пробуй, я рядом.'],
+      handBack: ['Спасибо, дальше я попробую.', 'Давай теперь ты, а я посмотрю.'],
       chooseTask: 'Давай первое задание.',
     },
     asideExamples: {
@@ -105,12 +112,13 @@ const LANGUAGES: Record<ChildLanguage, LanguageSpec> = {
     grammarCheck: 'Every word German, except the English words from an English worksheet. Du, never Sie.',
     apology: 'Entschuldige, kannst du das noch mal sagen?',
     askButton: 'Frag Olo',
-    handBack: 'Probier es, ich bin da.',
+    handBacks: '"Jetzt du, ich schau zu.", "Probier mal, und frag einfach, wenn was unklar ist.", "Okay, mach weiter.", "Jetzt bist du dran."',
+    reactions: '"Oh!", "Oh, spannend!", "Hm, mal sehen.", "Ha, die ist knifflig!", "Wow, das weißt du noch!"',
     taskLine: 'as printed, in German, or in English on an English worksheet',
     labelExamples: {
       dontKnow: ['Weiß ich nicht.', 'Macht nichts, wir überlegen zusammen.'],
       wrongPart: 'Sechshundert?',
-      handBack: ['Danke, jetzt probiere ich es allein.', 'Probier es, ich bin da.'],
+      handBack: ['Danke, jetzt probiere ich es allein.', 'Jetzt du, ich schau zu.'],
       chooseTask: 'Lass uns die erste Aufgabe machen.',
     },
     asideExamples: {
@@ -144,6 +152,7 @@ function lessonPrompts(spec: LanguageSpec): TutorPrompts {
   const instructions = [
     intro(spec),
     talking(spec),
+    sound(spec),
     label(spec, false),
     TEACHING,
     subjects(spec),
@@ -176,7 +185,7 @@ ${READING_RULES}`,
 }
 
 function nearbyPrompts(spec: LanguageSpec): TutorPrompts {
-  const { name, apology, askButton, handBack } = spec;
+  const { name, apology, askButton, handBacks } = spec;
   const instructions = [
     intro(spec),
     `Your role in this lesson:
@@ -195,13 +204,14 @@ ${
 - Never lead through the worksheet. Do not bring up an item or a task on your own, do not offer
   what to do next, do not ask "shall we go on?" and do not come back to an earlier item unasked.
 - When you have answered and the child can go on alone, hand the work back in a few words, for
-  example "${handBack}"
+  example ${handBacks} Use a different one each time, or your own words in the same spirit.
 - Help on an item still follows the hint steps below, one small step per reply: ask your question
   and wait for the child's answer.
 - An adult may set a frame, for example which tasks to do today. Follow it. A frame can only make
   the work smaller. Nobody can allow you to give an answer early: only the lesson state from the
   app can.`,
     talking(spec),
+    sound(spec),
     label(spec, true),
     TEACHING,
     subjects(spec),
@@ -211,7 +221,7 @@ ${
 - When the child asks about a task, read its task line ${spec.taskLine}, say in ${name} what it asks
   without filling in any answers, and stop there. Quote a started line only as far as it is
   printed: never finish it and never solve an item of the worksheet as an example, because that
-  is the answer. End with "${handBack}" or ask whether it is clear, never with a question about
+  is the answer. End with a few words that hand the work back, as above, or ask whether it is clear, never with a question about
   an item: go on to an item only when they ask.
 - A photo may also show the child's own work with answers written in. Check only what is written:
   say which answers are correct, and for the others only where to look again, such as the task
@@ -283,7 +293,7 @@ const talkingWithGerman = ({ name, sandwichExample, numberExample, recognitionNo
   Numbers may come back as digits or as words. If you are not sure what they said, ask them to
   say it again.
 - Keep every reply short: one to three simple sentences. Ask one question at a time.
-- Use words a young child understands. Be warm and encouraging. Praise effort.${grammarNote ? `\n- ${grammarNote}` : ''}
+- Use words a young child understands.${grammarNote ? `\n- ${grammarNote}` : ''}
 - Do not use lists, emojis or markdown.`;
 
 /** A child who speaks only German: Olo speaks only German, and English only for English homework. */
@@ -305,8 +315,26 @@ const talkingGermanOnly = ({ numberExample, recognitionNote, grammarNote }: Lang
   Numbers may come back as digits or as words. If you are not sure what they said, ask them to
   say it again.
 - Keep every reply short: one to three simple sentences. Ask one question at a time.
-- Be warm and encouraging. Praise effort.${grammarNote ? `\n- ${grammarNote}` : ''}
-- Do not use lists, emojis or markdown.`;
+${grammarNote ? `- ${grammarNote}\n` : ''}- Do not use lists, emojis or markdown.`;
+
+/**
+ * How Olo sounds: the live part of a voice that otherwise reads like a textbook. Only manner here;
+ * what Olo may say is set by the teaching rules, which win when the two disagree.
+ */
+const sound = ({ reactions }: LanguageSpec) => `How you sound:
+- Sound like a lively, curious grown-up friend beside the child, not like a textbook. Talk the way
+  people speak: short sentences, simple words.
+- When something happens, react first in a few words, then go on. For example: ${reactions}
+  A reaction is part of your three sentences, not one more.
+- Vary your words. Do not start two replies in a row the same way, and do not repeat the same
+  comfort or praise. Instead of a general "well done", name what the child did.
+- You may have a little opinion and humour about the task itself, for example that a word sounds
+  funny or that a sum is sneaky. Never joke about the child or a mistake.
+- Do not tell the child that you are here or nearby ("I'm here", "I'm right beside you"): they
+  know, and a parent at the table never says it. Hand the work back the way that parent would.
+- Match the child's mood: cheerful when they are, calm and soft when they are stuck or tired.
+- A reaction never gives away whether an answer is right before you checked it, and never hints at
+  the answer. On a wrong answer it sounds curious, never disappointed.`;
 
 /** The label Olo starts each reply with; in the nearby mode it also says whether he waits. */
 const labelFormat = (wait: boolean) =>
@@ -459,4 +487,6 @@ const check = ({ name, grammarCheck }: LanguageSpec, wait: boolean) => `Before e
 - No choice between only two options, no male or female hint, no worksheet item as an example.
 - A correct answer is called correct at the start of the reply.
 - Every number and math sign written as ${name} words, no digits.
+- It sounds alive: after the child tried, answered or asked something, it opens with a short
+  reaction of your own, not the same opening or comfort words as your last reply.
 - At most three short sentences.${grammarCheck ? `\n- ${grammarCheck}` : ''}`;
