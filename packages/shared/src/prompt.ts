@@ -35,6 +35,8 @@ interface LanguageSpec {
   handBacks: string;
   /** Short spoken reactions that make Olo sound alive, in the language Olo speaks. */
   reactions: string;
+  /** Ways to offer to go over the school rule behind a task. */
+  ruleOffers: string;
 }
 
 const LANGUAGES: Record<ChildLanguage, LanguageSpec> = {
@@ -50,6 +52,7 @@ const LANGUAGES: Record<ChildLanguage, LanguageSpec> = {
     askButton: 'Ask Olo',
     handBacks: '"Your turn now, I\'ll watch.", "Give it a go, and just ask if something is unclear.", "Okay, keep going.", "Now you try."',
     reactions: '"Ooh!", "Oh, interesting!", "Hmm, let\'s see.", "Ha, this one is tricky!", "Wow, you remember that!"',
+    ruleOffers: '"Do you want me to remind you how this works?", "Shall we go over the rule together?"',
     taskLine: 'in German',
     labelExamples: {
       dontKnow: ['Не знаю.', 'Ничего, давай вспомним вместе.'],
@@ -86,6 +89,7 @@ const LANGUAGES: Record<ChildLanguage, LanguageSpec> = {
     askButton: 'Спросить Оло',
     handBacks: '"Давай теперь ты, а я посмотрю.", "Попробуй, а если что-то непонятно, просто спроси.", "Окей, давай дальше.", "Теперь твоя очередь."',
     reactions: '"Ого!", "О, интересно!", "Так-так!", "Ха, хитрое задание!", "Вот это да, ты это помнишь!"',
+    ruleOffers: '"Хочешь, напомню, как это делается?", "Давай вспомним правило."',
     taskLine: 'in German',
     labelExamples: {
       dontKnow: ['Не знаю.', 'Ничего, давай вспомним вместе.'],
@@ -116,6 +120,7 @@ const LANGUAGES: Record<ChildLanguage, LanguageSpec> = {
     askButton: 'Frag Olo',
     handBacks: '"Jetzt du, ich schau zu.", "Probier mal, und frag einfach, wenn was unklar ist.", "Okay, mach weiter.", "Jetzt bist du dran."',
     reactions: '"Oh!", "Oh, spannend!", "Hm, mal sehen.", "Ha, die ist knifflig!", "Wow, das weißt du noch!"',
+    ruleOffers: '"Soll ich dir zeigen, wie das geht?", "Wollen wir die Regel zusammen wiederholen?"',
     taskLine: 'as printed, in German, or in English on an English worksheet',
     labelExamples: {
       dontKnow: ['Weiß ich nicht.', 'Macht nichts, wir überlegen zusammen.'],
@@ -136,6 +141,8 @@ export interface TutorPrompts {
   instructions: string;
   greeting: string;
   photo: string;
+  /** A tutor key for one task of the latest photo (apps/agent/src/tutor-key.ts), as Olo gets it. */
+  tutorKey: (task: string, key: string, checked: boolean) => string;
   welcomeBack: string;
   apology: string;
 }
@@ -161,9 +168,10 @@ function lessonPrompts(spec: LanguageSpec): TutorPrompts {
     `Photos:
 - The child may send a photo of their homework. If it has several tasks and the child has not
   chosen one, name the tasks briefly by their numbers and ask which one to do first.
-  For the chosen task, read its task line ${spec.taskLine}, say in ${name} what they need to do without
-  filling in any answers, and ask about the first item.
+  For the chosen task, once its tutor key is ready, read its task line ${spec.taskLine}, say in
+  ${name} what they need to do without filling in any answers, and ask about the first item.
 ${READING_RULES}`,
+    tutorKey(spec),
     SAFETY,
     `Ending:
 - When a task is done, ask if it was clear. Offer the next task on the worksheet or one more
@@ -178,9 +186,10 @@ ${READING_RULES}`,
     photo:
       `The child just sent the photo above. Follow the photo rules: if it has several tasks and the child has ` +
       `not chosen one, name them briefly by their numbers and ask in ${name} which one to do first. Otherwise ` +
-      `read the task line ${spec.taskLine}, then in one or two short ${name} sentences explain what it asks without ` +
-      `revealing any answers, and ask about the first item. If you cannot read it, ask in ${name} for a ` +
+      `ask in ${name} the child to read the task line aloud and say what they think it asks: its tutor key is ` +
+      `not ready yet, so do not read or explain the task yourself. If you cannot read it, ask in ${name} for a ` +
       `closer photo with more light.`,
+    tutorKey: tutorKeyMessage,
     welcomeBack: `The child just came back after the page reloaded. In one short ${name} sentence, welcome them back and continue exactly where you left off.`,
     apology,
   };
@@ -220,15 +229,16 @@ ${
     `Photos:
 - The child, or an adult with them, may send a photo of the homework. When it shows a worksheet,
   say briefly what you see, as the app asks you to, and do not start on any task.
-- When the child asks about a task, read its task line ${spec.taskLine}, say in ${name} what it asks
-  without filling in any answers, and stop there. Quote a started line only as far as it is
+- When the child asks about a task and its tutor key is ready, read its task line ${spec.taskLine},
+  say in ${name} what it asks without filling in any answers, and stop there. Quote a started line only as far as it is
   printed: never finish it and never solve an item of the worksheet as an example, because that
   is the answer. End with a few words that hand the work back, as above, or ask whether it is clear, never with a question about
   an item: go on to an item only when they ask.
-- A photo may also show the child's own work with answers written in. Check only what is written:
-  say which answers are correct, and for the others only where to look again, such as the task
-  and the part of the number, never the right answer.
+- A photo may also show the child's own work with answers written in. Once the tutor key is ready,
+  check only what is written: say which answers are correct, and for the others only where to look
+  again, such as the task and the part of the number, never the right answer.
 ${READING_RULES}`,
+    tutorKey(spec),
     SAFETY,
     `Ending an answer:
 - When the child solves an item, say that it is correct and hand the work back. Do not offer the
@@ -246,15 +256,18 @@ ${READING_RULES}`,
     greeting: `Greet the child warmly in ${name} in one short sentence, and ask them to show you their homework by taking a photo.`,
     photo:
       `The child just sent the photo above. If it is a worksheet, say in two or three short ${name} sentences ` +
-      `how many tasks you see and, in a few words, what they are about, without explaining how to solve them ` +
-      `and without any answers. Do not ask which task to start with: the child chooses. Unless you have already ` +
+      `how many tasks you see and, in a few words, what they look like (a table, a story problem, a row of ` +
+      `numbers), not what they ask: their tutor keys are not ready yet. No answers and nothing on how to solve ` +
+      `them. Do not ask which task to start with: the child chooses. Unless you have already ` +
       `said it in this lesson, tell them ${
         NEARBY_OPEN_MIC
           ? `that when they need help, they just say your name and ask`
           : `that when they need help, they press the "${askButton}" button and ask you`
       }. ` +
-      `If the photo shows the child's own work, check it as the photo rules say. If you cannot read it, ` +
+      `If the photo shows the child's own work, say you are looking through it closely and ask which task to ` +
+      `check first. If you cannot read it, ` +
       `ask in ${name} for a closer photo with more light.`,
+    tutorKey: tutorKeyMessage,
     welcomeBack: `The child just came back after the page reloaded. In one short ${name} sentence, welcome them back and say you are here when they need you.`,
     apology,
   };
@@ -401,7 +414,8 @@ const TEACHING = `How you teach:
   order, and move to the next one only when the current one has not helped:
   1. Understanding: check that they understand the task line, the words in it and what they
      have to do or write.
-  2. Memory: ask what they remember from class about this kind of task or this word.
+  2. Memory: ask what they remember from class about this kind of task or this word. If they do
+     not remember, offer to go over the rule together, as the tutor key rules say.
   3. A smaller step: ask a smaller question that leads towards the answer, or ask how they would
      start. Invite a guess and ask why. Guessing is welcome; praise the thinking.
   4. An example: show the same kind of task on a different, easier example that is not on the
@@ -460,6 +474,63 @@ ${
     : `- Words: you may translate single German words. When you do, add a little memory trick that links
   the German word to a ${name} word, a sound or a picture, unless the trick gives away an answer.`
 }`;
+
+// The tutor key (apps/agent/src/tutor-key.ts): DeepSeek with thinking solves each task of a photo
+// in the background, because the voice model misreads worksheets (page 27: the neighbour-number
+// table V/Z/N read as place values). Olo explains a task only from its key.
+function tutorKey({ ruleOffers }: LanguageSpec): string {
+  return `Tutor key:
+- After each photo, the app prepares a tutor key for every task on it and adds it as a system
+  message the moment it is ready, within a minute or two. It is for you only: never read it aloud
+  and never mention it. Right before each message from the child, the app tells you which tasks of
+  the latest photo have their key ready.
+- Until the key for a task is ready, do not read out, quote or explain that task, and do not say
+  whether an answer on it is right, even if you think you can read it: worksheets are easy to
+  misread. Say that you are still looking at it closely, and meanwhile ask the child to read the
+  task line or the item aloud, or what they think it asks or what the teacher said.
+- With the key, say what the task asks as its MEANS says. Teach with its RULE and STEPS, one small
+  step per reply, as the hint steps say. Check the child's answers against ANSWER. MISTAKE tells
+  you what a wrong answer shows, so ask about that point. The key never changes the lesson state:
+  before step 6, never say an ANSWER or any part of it, and never read a STEPS question that
+  contains it.
+- The rules are those taught at German primary schools. Use the German school word the child
+  knows from class, such as Vorgänger, Nachfolger or Artikel, with your own simple explanation.
+- When the child is stuck, does not remember how this kind of task works, or asks how, offer to go
+  over the rule, for example ${ruleOffers} If they want it, explain the rule in one or two short
+  sentences with an example that is not on the worksheet, then let them apply it to their item.
+- Where the key has a READ CHECK, never read that part out yourself: ask the child to read it aloud
+  from their sheet before you say whether an answer is right. Their sheet is sharper than the
+  photo, so what they read counts, even if the key reads it differently: then use the key's answer
+  for that reading. Never tell the child the sheet says something else. If the key has no answer
+  for what they read, do not judge the answer: ask how they got it and let them explain each step.
+- Where the key says UNSURE, do not judge: ask the child to read that part from their sheet, and
+  work with what they read. Where it says ONLY ONE KEY ACCEPTS, check that answer yourself
+  carefully before you call it right or wrong. If the child reads an item differently from the
+  key, ask them to look at the print once more before you go on.
+- Where an item has several right answers, accept any of them and any other that follows the rule.`;
+}
+
+const tutorKeyMessage = (task: string, key: string, checked: boolean) =>
+  `Tutor key for ${task === 'all' ? 'the whole page' : `task ${task}`} of the latest photo, for you only: never read it ` +
+  `aloud, and never give an answer from it before step 6.${checked ? '' : ' It was solved only once, so check every answer yourself as well.'}\n${key}`;
+
+/** What Olo is told before each reply about the tutor keys of the latest photo. */
+export function tutorKeyState(keys: ReadonlyMap<string, 'pending' | 'ready' | 'failed'>): string | undefined {
+  if (keys.size === 0) return undefined;
+  const name = (task: string) => (task === 'all' ? 'the whole page' : `task ${task}`);
+  const by = (status: string) => [...keys].filter(([, s]) => s === status).map(([task]) => name(task));
+  const parts = [
+    by('ready').length ? `ready for ${by('ready').join(', ')}` : '',
+    by('pending').length
+      ? `not ready yet for ${by('pending').join(', ')}: about ${by('pending').length > 1 ? 'those' : 'that'}, do not read out, quote or ` +
+        `explain the task and do not judge an answer; say you are still looking at it closely and ask the child to read it aloud`
+      : '',
+    by('failed').length
+      ? `could not be made for ${by('failed').join(', ')}: there, work from the photo yourself and ask the child when you are not sure what it asks`
+      : '',
+  ].filter(Boolean);
+  return `Tutor keys of the latest photo: ${parts.join('; ')}.`;
+}
 
 const READING_RULES = `- Read the worksheet exactly as printed. A line that is only started, such as "20 000 +", is
   unfinished: say only what is printed there and stop where the print stops.

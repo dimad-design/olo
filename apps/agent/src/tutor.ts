@@ -1,5 +1,5 @@
 import { llm, toStream, voice } from '@livekit/agents';
-import { type Label, LabelStripper, type LessonMode, TryCounter } from '@tutor/shared';
+import { type Label, LabelStripper, type LessonMode, TryCounter, tutorKeyState } from '@tutor/shared';
 import type { Talk } from './talk.ts';
 
 export interface TutorOptions {
@@ -13,6 +13,8 @@ export class Tutor extends voice.Agent {
   // The model gave the answer too early when it had to count the child's tries itself, so code
   // counts them per item from a label the model puts on each reply (design doc 6.5).
   readonly tries: TryCounter;
+  /** The tutor key of each task on the latest photo (tutor-key.ts); empty before the first photo. */
+  readonly keys = new Map<string, 'pending' | 'ready' | 'failed'>();
   readonly #talk: Talk | undefined;
   // The reply the model wrote last; the one Olo speaks when he starts to speak.
   #latest: Reply | undefined;
@@ -54,7 +56,8 @@ export class Tutor extends voice.Agent {
     const ctx = chatCtx.copy();
     const last = ctx.items.at(-1);
     const at = last?.type === 'message' && last.role === 'user' ? ctx.items.length - 1 : ctx.items.length;
-    ctx.items.splice(at, 0, llm.ChatMessage.create({ role: 'system', content: this.tries.note() }));
+    const notes = [tutorKeyState(this.keys), this.tries.note()].filter((note): note is string => Boolean(note));
+    ctx.items.splice(at, 0, ...notes.map((content) => llm.ChatMessage.create({ role: 'system', content })));
     return ctx;
   }
 

@@ -37,6 +37,7 @@ import {
   tutorPrompts,
 } from '@tutor/shared';
 import { Talk } from './talk.ts';
+import { makeTutorKeys } from './tutor-key.ts';
 import { Tutor } from './tutor.ts';
 
 dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)), quiet: true });
@@ -68,6 +69,10 @@ if (missingKeys.length > 0) {
 // Only deepseek-flash reads images; deepseek-v4-pro rejects the homework photo.
 const DEEPSEEK_MODEL = env.DEEPSEEK_MODEL ?? 'deepseek-flash';
 const DEEPSEEK_THINKING = env.DEEPSEEK_THINKING ?? 'disabled';
+// Each homework photo is also solved in the background by DeepSeek with thinking into a tutor key
+// that only Olo sees (tutor-key.ts). TUTOR_KEY=off turns it off; without DEEPSEEK_API_KEY there is none.
+const TUTOR_KEY_API_KEY = env.TUTOR_KEY === 'off' ? undefined : env.DEEPSEEK_API_KEY;
+const TUTOR_KEY_EFFORT = env.TUTOR_KEY_EFFORT || 'low';
 const GEMINI_MODEL = env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
 // Thinking delays the first spoken word by seconds; supported levels vary per model
 // (gemini-3.8-flash rejects MINIMAL).
@@ -357,6 +362,49 @@ export default defineAgent<ProcessData>({
     });
     // The page sends the homework photo as a byte stream (design doc 6.3). It goes into the
     // chat context as an image, so it stays visible to the LLM for the rest of the session.
+    // Edits of the chat context one after another: tutor keys arrive while others are being added.
+    let contextEdits = Promise.resolve();
+    const editContext = (edit: (chatCtx: llm.ChatContext) => void) =>
+      (contextEdits = contextEdits
+        .then(async () => {
+          const chatCtx = tutor.chatCtx.copy();
+          edit(chatCtx);
+          await tutor.updateChatCtx(chatCtx);
+        })
+        .catch((e) => console.error('Could not update the chat context', e)));
+
+    // The tutor key of the latest photo: its requests, and its messages in the chat context.
+    let keyRequests: AbortController | undefined;
+    let keyMessages = new Set<string>();
+
+    const startTutorKeys = (image: string) => {
+      keyRequests?.abort();
+      tutor.keys.clear();
+      if (!TUTOR_KEY_API_KEY) return;
+      const requests = (keyRequests = new AbortController());
+      const started = Date.now();
+      void makeTutorKeys(image, {
+        apiKey: TUTOR_KEY_API_KEY,
+        effort: TUTOR_KEY_EFFORT,
+        signal: requests.signal,
+        log: (line) => console.log(line),
+        onTasks: (tasks) => {
+          for (const task of tasks) tutor.keys.set(task, 'pending');
+          console.log(`tutor key: tasks ${tasks.join(', ')} after ${Date.now() - started}ms`);
+        },
+        onKey: ({ task, key, checked }) => {
+          void editContext((chatCtx) => {
+            if (requests.signal.aborted || ending) return;
+            const message = chatCtx.addMessage({ role: 'system', content: prompts.tutorKey(task, key, checked) });
+            keyMessages.add(message.id);
+            tutor.keys.set(task, 'ready');
+          });
+          console.log(`tutor key: task ${task} ready after ${Date.now() - started}ms checked=${checked} unsure=${key.split('UNSURE').length - 1}`);
+        },
+        onFailed: (task) => tutor.keys.set(task, 'failed'),
+      });
+    };
+
     const receivePhoto = async (reader: ByteStreamReader) => {
       const { mimeType, totalSize } = reader.info;
       if (totalSize !== undefined && totalSize > MAX_PHOTO_BYTES) {
@@ -364,9 +412,15 @@ export default defineAgent<ProcessData>({
       }
       const bytes = Buffer.concat(await reader.readAll());
       const image = `data:${mimeType || 'image/jpeg'};base64,${bytes.toString('base64')}`;
-      const chatCtx = tutor.chatCtx.copy();
-      chatCtx.addMessage({ role: 'user', content: [llm.createImageContent({ image })] });
-      await tutor.updateChatCtx(chatCtx);
+      // The keys start before anything else: every second counts until the child asks.
+      startTutorKeys(image);
+      const oldKeys = keyMessages;
+      keyMessages = new Set();
+      await editContext((chatCtx) => {
+        // The keys of an older photo would mislead Olo about the new one.
+        chatCtx.items = chatCtx.items.filter((item) => !oldKeys.has(item.id));
+        chatCtx.addMessage({ role: 'user', content: [llm.createImageContent({ image })] });
+      });
       // Sending a photo is asking Olo, so it opens the talk.
       talk?.open('photo');
       // A new photo takes over from whatever Olo was saying.
@@ -383,6 +437,7 @@ export default defineAgent<ProcessData>({
 
     ctx.addShutdownCallback(async () => {
       clearTimeout(rejoinTimer);
+      keyRequests?.abort();
       talk?.dispose();
     });
 
