@@ -144,10 +144,11 @@ export class TryCounter {
     const reminder =
       ` Start your reply with [[to: olo; item: NAME; answer: try, correct or other${wait}]], then plain spoken words` +
       ` with numbers as words. If the new message was not meant for you, reply only [[to: aside]].`;
-    return this.#state() + reminder;
+    return this.state() + reminder;
   }
 
-  #state(): string {
+  /** The current item, its tries and whether step 6 is allowed, without the label reminder. */
+  state(): string {
     if (!this.#item) return 'Lesson state from the app: no item started yet, no tries counted.';
     const tries = this.tries;
     const step6 =

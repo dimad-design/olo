@@ -36,6 +36,8 @@ import {
   isLessonMode,
   tutorPrompts,
 } from '@tutor/shared';
+import { LiveTutor } from './live.ts';
+import { liveInstructions } from './live-prompt.ts';
 import { Talk } from './talk.ts';
 import { Tutor } from './tutor.ts';
 
@@ -50,6 +52,20 @@ if (!LLM_KEYS[LLM_PROVIDER]) {
   process.exit(1);
 }
 
+// Prototype (research/live-duplex-vs-olo.md, step R2): "gpt-live" lets OpenAI GPT-Live listen and
+// speak in lesson mode, with LLM_PROVIDER's model as the lesson brain behind it. Nearby mode and
+// the default "cascade" keep ElevenLabs Scribe, the LLM and ElevenLabs TTS.
+const VOICE_MODE = env.VOICE_MODE ?? 'cascade';
+if (VOICE_MODE !== 'cascade' && VOICE_MODE !== 'gpt-live') {
+  console.error(`Unknown VOICE_MODE "${VOICE_MODE}" (use cascade or gpt-live)`);
+  process.exit(1);
+}
+const GPT_LIVE_MODEL = env.GPT_LIVE_MODEL || 'gpt-live-1.1';
+const GPT_LIVE_VOICE = env.GPT_LIVE_VOICE || 'cedar';
+// With a VAD the session cuts Olo's audio as soon as the child makes a sound, while the model
+// itself may go on talking; without it, the model alone decides when to stop.
+const GPT_LIVE_VAD_BARGE_IN = env.GPT_LIVE_VAD_BARGE_IN === 'true';
+
 // The language Olo speaks with a child whose page sent none. With en or ru the homework stays
 // German; de is German only, with English for English homework.
 const CHILD_LANGUAGE = env.CHILD_LANGUAGE ?? 'en';
@@ -59,7 +75,9 @@ if (!isChildLanguage(CHILD_LANGUAGE)) {
 }
 
 // Required so the agent never falls back to LiveKit Inference, whose free-plan credit is tiny.
-const missingKeys = [LLM_KEYS[LLM_PROVIDER], 'ELEVEN_API_KEY'].filter((key) => !env[key]);
+const missingKeys = [LLM_KEYS[LLM_PROVIDER], 'ELEVEN_API_KEY', ...(VOICE_MODE === 'gpt-live' ? ['OPENAI_API_KEY'] : [])].filter(
+  (key) => !env[key],
+);
 if (missingKeys.length > 0) {
   console.error(`Missing ${missingKeys.join(' and ')} (see .env.example)`);
   process.exit(1);
@@ -157,6 +175,11 @@ export default defineAgent<ProcessData>({
     const child = await ctx.waitForParticipant();
     const mode = lessonModeOf(child);
     const language = childLanguageOf(child);
+    // GPT-Live runs only the lesson mode; the nearby talk state needs the cascade's labels.
+    const gptLive = VOICE_MODE === 'gpt-live' && mode === 'lesson';
+    if (VOICE_MODE === 'gpt-live') {
+      console.log(gptLive ? `voice=gpt-live model=${GPT_LIVE_MODEL} voice_name=${GPT_LIVE_VOICE} brain=${LLM_PROVIDER} vad_barge_in=${GPT_LIVE_VAD_BARGE_IN}` : 'voice=cascade (gpt-live runs only ?mode=lesson)');
+    }
     // The TTS model and voice come from LiveKit secrets, whose values `lk agent secrets` does not
     // show; logging them per session is the only way to see what the cloud agent really uses.
     console.log(
@@ -181,7 +204,13 @@ export default defineAgent<ProcessData>({
     if (talk && NEARBY_OPEN_MIC) talk.open('open mic');
     else if (talk) void publishTalk('closed');
 
-    const session = new voice.AgentSession({
+    const session = gptLive
+      ? new voice.AgentSession({
+          // GPT-Live decides its own turns and barge-in; the session takes no turn options for it.
+          vad: GPT_LIVE_VAD_BARGE_IN ? ctx.proc.userData.vad : undefined,
+          llm: new openai.realtime.GPTLiveModel({ model: GPT_LIVE_MODEL, voice: GPT_LIVE_VOICE, delegation: 'client' }),
+        })
+      : new voice.AgentSession({
       vad: ctx.proc.userData.vad,
       stt: new elevenlabs.STT({
         model: 'scribe_v2_realtime',
@@ -228,6 +257,13 @@ export default defineAgent<ProcessData>({
       },
     });
 
+    const liveTutor = gptLive
+      ? new LiveTutor(liveInstructions(language), {
+          brain: createLLM(),
+          brainInstructions: prompts.instructions,
+          apology: prompts.apology,
+        })
+      : undefined;
     const tutor = new Tutor(prompts.instructions, { mode, talk });
 
     session.on(voice.AgentSessionEventTypes.OverlappingSpeech, (event) => {
@@ -268,6 +304,8 @@ export default defineAgent<ProcessData>({
     session.on(voice.AgentSessionEventTypes.Error, ({ error }) => {
       console.error(`Tutor ${error.type}`, error);
       if (error.type !== 'llm_error' && error.type !== 'stt_error') return;
+      // GPT-Live has no TTS to say a fixed apology with; LiveTutor apologises for the brain.
+      if (liveTutor) return;
       if (error.recoverable) return;
       if (Date.now() - lastApology < APOLOGY_COOLDOWN_MS) return;
       lastApology = Date.now();
@@ -323,7 +361,7 @@ export default defineAgent<ProcessData>({
     });
 
     await session.start({
-      agent: tutor,
+      agent: liveTutor ?? tutor,
       room: ctx.room,
       record: RECORD_SESSIONS,
       // A page reload disconnects with CLIENT_INITIATED; keep the conversation for a rejoin.
@@ -364,6 +402,14 @@ export default defineAgent<ProcessData>({
       }
       const bytes = Buffer.concat(await reader.readAll());
       const image = `data:${mimeType || 'image/jpeg'};base64,${bytes.toString('base64')}`;
+      if (liveTutor) {
+        // Stops only the audio the child hears; GPT-Live finishes its sentence on its own.
+        try {
+          session.interrupt().await.catch(() => {});
+        } catch {}
+        await liveTutor.addPhoto(image, prompts.photo);
+        return;
+      }
       const chatCtx = tutor.chatCtx.copy();
       chatCtx.addMessage({ role: 'user', content: [llm.createImageContent({ image })] });
       await tutor.updateChatCtx(chatCtx);
@@ -384,6 +430,8 @@ export default defineAgent<ProcessData>({
     ctx.addShutdownCallback(async () => {
       clearTimeout(rejoinTimer);
       talk?.dispose();
+      // GPT-Live bills by session time; it reports its last seconds only when it closes.
+      if (liveTutor) console.log('usage', JSON.stringify(session.usage));
     });
 
     session.generateReply({ instructions: prompts.greeting });
