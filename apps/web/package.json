@@ -10,11 +10,11 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@livekit/components-react": "^2.9.25",
+    "@livekit/components-react": "^2.9.26",
     "@livekit/components-styles": "^1.2.0",
     "@tutor/shared": "workspace:*",
-    "livekit-client": "^2.23.0",
-    "livekit-server-sdk": "^2.19.2",
+    "livekit-client": "^2.26.3",
+    "livekit-server-sdk": "^2.20.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "voice-glow": "0.3.0"

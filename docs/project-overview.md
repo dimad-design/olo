@@ -70,7 +70,7 @@ Olo — голосовой репетитор для детей 7–10 лет, �
 
 - TypeScript 7, Node.js 26, pnpm 11 workspaces (без Turborepo).
 - Веб: React 19, Vite 8, `livekit-client`, `@livekit/components-react`, `voice-glow`.
-- Агент: `@livekit/agents` 1.11.1 с плагинами `elevenlabs`, `openai` (DeepSeek через OpenAI-совместимый API), `google`, `silero`.
+- Агент: `@livekit/agents` 1.12.1 с плагинами `elevenlabs`, `openai` (DeepSeek через OpenAI-совместимый API), `google`, `silero`.
 - Token API: `livekit-server-sdk`. В проде это функция Vercel на JavaScript с JSDoc-типами: TypeScript 7 несовместим со сборкой функций Vercel.
 - Образ агента: `Dockerfile` в корне (`node:26-slim`), запуск `node src/agent.ts start`.
 

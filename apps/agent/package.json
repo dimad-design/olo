@@ -9,14 +9,14 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@google/genai": "^2.32.0",
-    "@livekit/agents": "~1.11.1",
-    "@livekit/agents-plugin-elevenlabs": "~1.11.1",
-    "@livekit/agents-plugin-google": "~1.11.1",
-    "@livekit/agents-plugin-openai": "1.11.1",
-    "@livekit/agents-plugin-silero": "~1.11.1",
+    "@google/genai": "^3.10.0",
+    "@livekit/agents": "~1.12.1",
+    "@livekit/agents-plugin-elevenlabs": "~1.12.1",
+    "@livekit/agents-plugin-google": "~1.12.1",
+    "@livekit/agents-plugin-openai": "1.12.1",
+    "@livekit/agents-plugin-silero": "~1.12.1",
     "@livekit/noise-cancellation-node": "^0.3.1",
-    "@livekit/rtc-node": "^1.1.0",
+    "@livekit/rtc-node": "^1.2.4",
     "@tutor/shared": "workspace:*",
     "dotenv": "^18.0.9",
     "zod": "^4.1.8"

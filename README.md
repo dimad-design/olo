@@ -50,7 +50,7 @@ There is no database. Photos live only in the session's context.
 
 - TypeScript, Node.js 26, pnpm workspaces.
 - Web: React 19, Vite 8, `livekit-client`, `@livekit/components-react`.
-- Agent: `@livekit/agents` 1.11 with the ElevenLabs, OpenAI-compatible (DeepSeek), Google and Silero plugins.
+- Agent: `@livekit/agents` 1.12 with the ElevenLabs, OpenAI-compatible (DeepSeek), Google and Silero plugins.
 - Models: ElevenLabs Scribe v2 realtime (STT), DeepSeek `deepseek-flash` (LLM, reads photos), Gemini Flash-Lite as a fallback, ElevenLabs TTS.
 
 ## Quick start
