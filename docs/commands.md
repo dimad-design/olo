@@ -82,11 +82,13 @@ Notes:
 | Task | How |
 |---|---|
 | Deploy | `git push` to `main` (automatic); other branches get preview deployments |
-| Deploy by hand | `npx vercel deploy --prod` from the repo root |
+| Deploy by hand | Vercel dashboard → project `olo` → Deployments → Redeploy (builds from GitHub) |
 | Change LiveKit keys | `npx vercel env add LIVEKIT_API_SECRET production --force` (or the dashboard → Settings → Environment Variables), then redeploy |
 | See function logs (token errors) | Vercel dashboard → project `olo` → Logs |
 
-Project settings: Root Directory `apps/web`, Node 26.x; install and build commands come from `apps/web/vercel.json`. The repo root is linked to the project through `.vercel/` (not committed).
+Project settings: team `dd-co`, Root Directory `apps/web`, Node 26.x; install and build commands come from `apps/web/vercel.json`. Domains: `hey-olo.vercel.app` (main) and `olo-khaki.vercel.app`; other `*.vercel.app` addresses of the project sit behind Vercel Authentication. The repo root is linked to the project through `.vercel/` (not committed).
+
+Do not run `vercel deploy` from the repo root: the CLI does not skip `.env`, there is no `.vercelignore`, and the upload would carry the local `.env` with it. Deploy from GitHub (push or redeploy in the dashboard) instead.
 
 ## Before a demo
 
