@@ -45,6 +45,23 @@ The agent does **not** reload on file changes: restart `pnpm dev` (or `pnpm dev:
 
 To try agent code by voice without touching prod: `LIVEKIT_AGENT_NAME=olo-dev ELEVEN_MODEL=eleven_v4_turbo pnpm dev`, then open `http://localhost:5173`. The local token API then makes every room ask for the agent `olo-dev` by name; the cloud agent has no name and does not join rooms that ask for a named agent (checked 2026-12-11), so the local agent gets the whole session. Without `ELEVEN_MODEL` the local agent speaks with `eleven_multilingual_v2`, not the cloud's model. Logs to watch: `talk=`, `to=aside`, `overlap`, `false interruption`, `latency`. A phone needs HTTPS: push the branch, and its Vercel preview (not prod) also calls `olo-dev` (`apps/web/api/token.js`, `VERCEL_ENV=preview`, name from `PREVIEW_AGENT_NAME`), so the phone talks to the agent on the laptop.
 
+### GPT-Live prototype (full duplex, local only)
+
+`VOICE_MODE=gpt-live` lets OpenAI GPT-Live 1.1 listen and speak in **lesson mode** (`?mode=lesson`); the nearby mode stays on the cascade. GPT-Live is audio only, so the homework photo and the pedagogy stay with the lesson brain (the cascade's lesson prompt and `LLM_PROVIDER`'s model, DeepSeek by default): GPT-Live delegates every homework turn to it (client delegation), and code counts the tries from the brain's label and sends GPT-Live the lesson state as silent context. Olo's manner, backchannel and interruption rules for GPT-Live are in `apps/agent/src/live-prompt.ts`; the session logic is `apps/agent/src/live.ts`. The voice is an OpenAI voice (`GPT_LIVE_VOICE`, default `cedar`), not Fil.
+
+1. Add `OPENAI_API_KEY` (paid tier) to `.env` yourself. Never set `VOICE_MODE` or the key as cloud secrets.
+2. Run the agent under its own name, so prod never gets these sessions:
+
+```bash
+LIVEKIT_AGENT_NAME=olo-dev VOICE_MODE=gpt-live pnpm dev
+```
+
+3. Open `http://localhost:5173/?mode=lesson` (or the branch's Vercel preview with `?mode=lesson` on a phone).
+
+Logs to listen with: `voice=gpt-live` (session start), `delegation#N heard=… after_child_stop=…`, `delegation#N answered brain_ttft=… brain=… item=… answer=…`, `tries item=… count=…`, `to=aside`, `olo speaking after_child_stop=… after_brain_answer=… over_child=yes` (Olo started over the child: a backchannel or a cut-in), `overlap child started while Olo speaks`, `olo stopped while the child speaks`, `child said:` / `olo said:`, `gpt-live billed +Ns`, and `usage` on shutdown. `GPT_LIVE_VAD_BARGE_IN=true` makes the session cut Olo's audio as soon as the child makes a sound (the model itself may keep talking); by default the model alone decides when to stop.
+
+Open before any child uses it: OpenAI's usage rules for minors, and DSGVO for audio sent to OpenAI.
+
 ## Agent on LiveKit Cloud
 
 | Task | Command |
